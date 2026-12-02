@@ -1,0 +1,6 @@
+{
+  "name": "PassRecall",
+  "description": "Zero-knowledge password memorization using rapid spaced repetition with memory hysteresis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
