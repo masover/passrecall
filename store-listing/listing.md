@@ -39,14 +39,11 @@ Play Console requires **2–8 phone screenshots** (9:16 portrait or 16:9, JPEG o
 3. **Practice Recall Dialog** (tap **Practice Recall** on a due card to show the character-count slider and feedback).
 4. **Backup & Restore Sheet** (scroll to the bottom and tap **Backup & Restore**).
 
-## Release Notes (352 / 500 chars)
+## Release Notes (363 / 500 chars)
 ```text
 <en-US>
-Initial release of PassRecall!
-- Zero-knowledge password recall training (passwords are never requested or stored).
-- Adaptive spaced repetition with memory hysteresis and 1-hour penalty-free snooze.
-- Exact local reminder notifications with device reboot recovery.
-- Optional .passrecall.json local backup and restore via system Share and file picker.
+- Improved Android 15+ edge-to-edge fullscreen layout so lists scroll cleanly behind the navigation bar and avoid display cutouts in portrait and landscape.
+- Added adjustResize keyboard handling and scrollable, keyboard-aware layouts to target editing, review, onboarding, and backup sheets so inputs and buttons stay accessible on smaller screens.
 </en-US>
 ```
 

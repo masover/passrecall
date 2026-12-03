@@ -2,6 +2,15 @@
 
 All notable changes to PassRecall are documented in this file.
 
+## [14.0] - 2026-12-03 (`versionCode 14`)
+
+- **Edge-to-Edge Fullscreen Display**: Lists now scroll cleanly behind the transparent navigation bar, while the top bar, lists, and floating buttons respect system bars and display cutouts in both portrait and landscape.
+- **Keyboard & Small-Screen Sheet Scrolling**: Added `adjustResize` window handling and scrollable, keyboard-aware layouts (`imePadding`) to the target editor and recall assessment sheets—and horizontal cutout clearance across all modal sheets—so inputs and buttons stay accessible on smaller screens or when the keyboard is open.
+
+## [13.0] - 2026-12-03 (`versionCode 13`)
+
+- **Release Optimization & Shrinking**: Enabled R8 code optimization and resource shrinking for release builds with embedded deobfuscation mapping in the App Bundle.
+
 ## [12.0] - 2026-12-02 (Initial Public Release, `versionCode 12`)
 
 - **Zero-Knowledge Password Recall Training**: Track only target labels, character lengths, optional hints, and spaced-repetition schedules—never passwords, PINs, or hashes.
