@@ -204,6 +204,7 @@ class ReviewAndDeleteFlowTest {
         }
         composeTestRule.waitForIdle()
 
+        composeTestRule.onNodeWithText("EARLY REVIEW").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("early_review_banner").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("How many characters do you remember?").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Try to remember this password, then drag the slider below.").performScrollTo().assertIsDisplayed()
@@ -211,10 +212,12 @@ class ReviewAndDeleteFlowTest {
         composeTestRule.onNodeWithText("Confirm 0 Characters").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Stable Chunk (0 delta)").assertDoesNotExist()
 
-        // Wait past nextReviewDue and verify the open sheet switches dynamically to Due Now
+        // Wait past nextReviewDue and verify the open sheet switches dynamically to normal Due Now state
         Thread.sleep(1_600L)
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("due_now_banner").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("REVIEW · DUE NOW").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("early_review_banner").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("due_now_banner").assertDoesNotExist()
     }
 
     @Test

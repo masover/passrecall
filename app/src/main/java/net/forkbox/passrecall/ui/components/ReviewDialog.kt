@@ -140,11 +140,11 @@ fun ReviewDialog(
 }
 
 @Composable
-private fun ReviewTimingBanner(
-    isEarlyReview: Boolean,
+private fun EarlyReviewBanner(
+    visible: Boolean,
     remainingMillis: Long
 ) {
-    if (isEarlyReview) {
+    AnimatedVisibility(visible = visible) {
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = CyanAccent.copy(alpha = 0.10f),
@@ -153,6 +153,7 @@ private fun ReviewTimingBanner(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = 12.dp)
                 .testTag("early_review_banner")
         ) {
             Row(
@@ -180,36 +181,6 @@ private fun ReviewTimingBanner(
                         color = TextSecondary
                     )
                 }
-            }
-        }
-    } else {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = AmberDue.copy(alpha = 0.12f),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(AmberDue.copy(alpha = 0.5f))
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("due_now_banner")
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Schedule,
-                    contentDescription = null,
-                    tint = AmberDue,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Due Now · Ready for scheduled recall",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AmberDue,
-                    fontWeight = FontWeight.Bold
-                )
             }
         }
     }
@@ -245,7 +216,7 @@ private fun MasteredReviewContent(
                     text = when {
                         isForgottenStep -> "RESET TRAINING BASELINE"
                         isEarlyReview -> "EARLY REVIEW · MASTERED TARGET"
-                        else -> "MASTERED TARGET CHECK"
+                        else -> "MASTERED TARGET · DUE NOW"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
@@ -273,11 +244,9 @@ private fun MasteredReviewContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
         if (!isForgottenStep) {
-            ReviewTimingBanner(
-                isEarlyReview = isEarlyReview,
+            EarlyReviewBanner(
+                visible = isEarlyReview,
                 remainingMillis = remainingMillis
             )
 
@@ -428,6 +397,7 @@ private fun MasteredReviewContent(
         } else {
             // Password Forgotten Step: Prominently ask how long the full password is,
             // using the exact same stepper widget as the original AddEditCardDialog.
+            Spacer(modifier = Modifier.height(12.dp))
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "How long is the full password?",
@@ -605,7 +575,7 @@ private fun StandardReviewContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isEarlyReview) "EARLY REVIEW" else "DUE REVIEW",
+                    text = if (isEarlyReview) "EARLY REVIEW" else "REVIEW · DUE NOW",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isEarlyReview) CyanAccent else AmberDue,
                     fontWeight = FontWeight.Bold,
@@ -628,10 +598,8 @@ private fun StandardReviewContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ReviewTimingBanner(
-            isEarlyReview = isEarlyReview,
+        EarlyReviewBanner(
+            visible = isEarlyReview,
             remainingMillis = remainingMillis
         )
 
