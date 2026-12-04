@@ -1,8 +1,9 @@
 # Changelog
 
 All notable changes to PassRecall are documented in this file.
+You'll likely see changes recorded here before the version is live on the Play Store.
 
-## Upcoming
+## [15.0] - 2026-12-03 (`versionCode 15`)
 
 - **Upcoming Reviews & Target Details Sheet**: Tapping an upcoming target now opens the Target Details & Edit sheet with a live countdown/due status, labeled **Review Early** / **Review Now**, and **Delete Target** controls; the inline **Review Early** button in the list is visually muted to distinguish early practice from due items.
 - **Delete Confirmation**: Added a confirmation dialog before deleting any target from either due cards or the Target Details & Edit sheet.
