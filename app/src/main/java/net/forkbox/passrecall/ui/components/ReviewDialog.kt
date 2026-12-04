@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingFlat
@@ -55,9 +56,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,13 +72,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
+import net.forkbox.passrecall.ui.theme.AmberDue
 import net.forkbox.passrecall.ui.theme.BorderOutline
 import net.forkbox.passrecall.ui.theme.CoralRegressed
 import net.forkbox.passrecall.ui.theme.CyanAccent
 import net.forkbox.passrecall.ui.theme.EmeraldPrimary
 import net.forkbox.passrecall.ui.theme.SlateContainer
+import net.forkbox.passrecall.ui.theme.SlateContainerHigh
 import net.forkbox.passrecall.ui.theme.SlateSurface
 import net.forkbox.passrecall.ui.theme.TextPrimary
 import net.forkbox.passrecall.ui.theme.TextSecondary
@@ -91,6 +97,18 @@ fun ReviewDialog(
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var currentTime by remember(card.id) { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(card.id, card.nextReviewDue) {
+        currentTime = System.currentTimeMillis()
+        while (currentTime < card.nextReviewDue) {
+            delay(1000L)
+            currentTime = System.currentTimeMillis()
+        }
+    }
+
+    val isEarlyReview = currentTime < card.nextReviewDue
+    val remainingMillis = (card.nextReviewDue - currentTime).coerceAtLeast(0L)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -102,6 +120,8 @@ fun ReviewDialog(
         if (card.isLengthDropped) {
             MasteredReviewContent(
                 card = card,
+                isEarlyReview = isEarlyReview,
+                remainingMillis = remainingMillis,
                 onConfirmMasteredReview = onConfirmMasteredReview,
                 onSnooze = onSnooze,
                 onDismiss = onDismiss
@@ -109,6 +129,8 @@ fun ReviewDialog(
         } else {
             StandardReviewContent(
                 card = card,
+                isEarlyReview = isEarlyReview,
+                remainingMillis = remainingMillis,
                 onConfirmReview = onConfirmReview,
                 onSnooze = onSnooze,
                 onDismiss = onDismiss
@@ -118,8 +140,86 @@ fun ReviewDialog(
 }
 
 @Composable
+private fun ReviewTimingBanner(
+    isEarlyReview: Boolean,
+    remainingMillis: Long
+) {
+    if (isEarlyReview) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = CyanAccent.copy(alpha = 0.10f),
+            border = CardDefaults.outlinedCardBorder().copy(
+                brush = androidx.compose.ui.graphics.SolidColor(CyanAccent.copy(alpha = 0.5f))
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("early_review_banner")
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = CyanAccent,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "Early Review · Due in ${MemoryEngine.formatCountdown(remainingMillis, includeSeconds = true)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = CyanAccent,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "This target isn't due yet. Reviewing now still updates your next practice time.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = AmberDue.copy(alpha = 0.12f),
+            border = CardDefaults.outlinedCardBorder().copy(
+                brush = androidx.compose.ui.graphics.SolidColor(AmberDue.copy(alpha = 0.5f))
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("due_now_banner")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = AmberDue,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Due Now · Ready for scheduled recall",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AmberDue,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun MasteredReviewContent(
     card: PasswordCard,
+    isEarlyReview: Boolean,
+    remainingMillis: Long,
     onConfirmMasteredReview: (remembered: Boolean, newLengthIfForgotten: Int?) -> Unit,
     onSnooze: () -> Unit,
     onDismiss: () -> Unit
@@ -142,9 +242,17 @@ private fun MasteredReviewContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isForgottenStep) "RESET TRAINING BASELINE" else "RECALL SELF-ASSESSMENT (MASTERED)",
+                    text = when {
+                        isForgottenStep -> "RESET TRAINING BASELINE"
+                        isEarlyReview -> "EARLY REVIEW · MASTERED TARGET"
+                        else -> "MASTERED TARGET CHECK"
+                    },
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isForgottenStep) CoralRegressed else EmeraldPrimary,
+                    color = when {
+                        isForgottenStep -> CoralRegressed
+                        isEarlyReview -> CyanAccent
+                        else -> EmeraldPrimary
+                    },
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 )
@@ -165,36 +273,51 @@ private fun MasteredReviewContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (!isForgottenStep) {
-            // Zero-knowledge banner for Mastered state
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = SlateContainer,
-                border = CardDefaults.outlinedCardBorder().copy(
-                    brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
-                ),
-                modifier = Modifier.fillMaxWidth()
+            ReviewTimingBanner(
+                isEarlyReview = isEarlyReview,
+                remainingMillis = remainingMillis
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Primary Question Prompt (replaces oversized non-interactive checkmark card)
+            Text(
+                text = "Do you still remember this password?",
+                style = MaterialTheme.typography.titleLarge,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("mastered_question_prompt")
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Security,
-                        contentDescription = null,
-                        tint = EmeraldPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Zero-Knowledge Mode: 10 consecutive full recalls achieved! Password length has been purged from device storage for maximum privacy.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = EmeraldPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Mastered (10/10) · Stage ${card.currentStageIndex} · ${MemoryEngine.formatInterval(card.currentIntervalMinutes)} interval",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "10 consecutive full recalls achieved — stored length was purged for privacy.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
 
             AnimatedVisibility(visible = card.hint.isNotBlank()) {
                 Surface(
@@ -202,7 +325,7 @@ private fun MasteredReviewContent(
                     color = SlateContainer.copy(alpha = 0.5f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp)
+                        .padding(top = 10.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -224,42 +347,7 @@ private fun MasteredReviewContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Stage info card
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SlateContainer),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = EmeraldPrimary,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Steady-State Recall",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Stage ${card.currentStageIndex} · ${MemoryEngine.formatInterval(card.currentIntervalMinutes)} interval",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -463,6 +551,8 @@ private fun MasteredReviewContent(
 @Composable
 private fun StandardReviewContent(
     card: PasswordCard,
+    isEarlyReview: Boolean,
+    remainingMillis: Long,
     onConfirmReview: (recalledChars: Int) -> Unit,
     onSnooze: () -> Unit,
     onDismiss: () -> Unit
@@ -474,6 +564,7 @@ private fun StandardReviewContent(
     val currentRecalled = sliderValue.toInt()
     val previousRecalled = card.lastRecalledChars
     val delta = currentRecalled - previousRecalled
+    val isNeutralZero = previousRecalled == 0 && currentRecalled == 0
 
     val previewEval = remember(currentRecalled, card) {
         MemoryEngine.evaluateRecall(
@@ -486,11 +577,15 @@ private fun StandardReviewContent(
     }
 
     val statusColor by animateColorAsState(
-        targetValue = when (previewEval.outcome) {
-            MemoryEngine.RecallOutcome.FULL_RECALL -> EmeraldPrimary
-            MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> CyanAccent
-            MemoryEngine.RecallOutcome.STABLE_PARTIAL -> EmeraldPrimary
-            MemoryEngine.RecallOutcome.REGRESSIVE -> CoralRegressed
+        targetValue = if (isNeutralZero) {
+            TextSecondary
+        } else {
+            when (previewEval.outcome) {
+                MemoryEngine.RecallOutcome.FULL_RECALL -> EmeraldPrimary
+                MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> CyanAccent
+                MemoryEngine.RecallOutcome.STABLE_PARTIAL -> EmeraldPrimary
+                MemoryEngine.RecallOutcome.REGRESSIVE -> CoralRegressed
+            }
         },
         label = "statusColor"
     )
@@ -510,9 +605,9 @@ private fun StandardReviewContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "RECALL SELF-ASSESSMENT",
+                    text = if (isEarlyReview) "EARLY REVIEW" else "DUE REVIEW",
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
+                    color = if (isEarlyReview) CyanAccent else AmberDue,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 )
@@ -533,35 +628,12 @@ private fun StandardReviewContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Zero-knowledge reminder banner
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = SlateContainer,
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Security,
-                    contentDescription = null,
-                    tint = EmeraldPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Zero-Knowledge Mode: Recite your password mentally or in your target app, then report character count below.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
-        }
+        ReviewTimingBanner(
+            isEarlyReview = isEarlyReview,
+            remainingMillis = remainingMillis
+        )
 
         AnimatedVisibility(visible = card.hint.isNotBlank()) {
             Surface(
@@ -624,7 +696,24 @@ private fun StandardReviewContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // Persistent question prompt and short slider instruction
+        Text(
+            text = "How many characters do you remember?",
+            style = MaterialTheme.typography.titleMedium,
+            color = TextPrimary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("recall_question_prompt")
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Try to remember this password, then drag the slider below.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Character Count Display & Slider
         Card(
@@ -685,24 +774,32 @@ private fun StandardReviewContent(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Live Hysteresis Feedback Box
+        // Live Hysteresis Feedback Box (neutral muted when starting at 0/0)
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = statusColor.copy(alpha = 0.12f),
+            color = if (isNeutralZero) SlateContainer else statusColor.copy(alpha = 0.12f),
             border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(statusColor.copy(alpha = 0.5f))
+                brush = androidx.compose.ui.graphics.SolidColor(
+                    if (isNeutralZero) BorderOutline else statusColor.copy(alpha = 0.5f)
+                )
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("review_feedback_card")
         ) {
             Row(
                 modifier = Modifier.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val icon = when (previewEval.outcome) {
-                    MemoryEngine.RecallOutcome.FULL_RECALL -> Icons.Default.CheckCircle
-                    MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> Icons.Default.TrendingUp
-                    MemoryEngine.RecallOutcome.STABLE_PARTIAL -> Icons.Default.TrendingFlat
-                    MemoryEngine.RecallOutcome.REGRESSIVE -> Icons.Default.TrendingDown
+                val icon = if (isNeutralZero) {
+                    Icons.Default.TrendingFlat
+                } else {
+                    when (previewEval.outcome) {
+                        MemoryEngine.RecallOutcome.FULL_RECALL -> Icons.Default.CheckCircle
+                        MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> Icons.Default.TrendingUp
+                        MemoryEngine.RecallOutcome.STABLE_PARTIAL -> Icons.Default.TrendingFlat
+                        MemoryEngine.RecallOutcome.REGRESSIVE -> Icons.Default.TrendingDown
+                    }
                 }
                 Icon(
                     imageVector = icon,
@@ -713,20 +810,28 @@ private fun StandardReviewContent(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = when (previewEval.outcome) {
-                            MemoryEngine.RecallOutcome.FULL_RECALL -> "Full Mastery"
-                            MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> "Improvement (+$delta chars)"
-                            MemoryEngine.RecallOutcome.STABLE_PARTIAL -> "Stable Chunk (0 delta)"
-                            MemoryEngine.RecallOutcome.REGRESSIVE -> "Memory Regression ($delta delta)"
+                        text = if (isNeutralZero) {
+                            "No characters recalled yet"
+                        } else {
+                            when (previewEval.outcome) {
+                                MemoryEngine.RecallOutcome.FULL_RECALL -> "Full Mastery"
+                                MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> "Improvement (+$delta chars)"
+                                MemoryEngine.RecallOutcome.STABLE_PARTIAL -> "Stable Chunk (0 delta)"
+                                MemoryEngine.RecallOutcome.REGRESSIVE -> "Memory Regression ($delta delta)"
+                            }
                         },
                         fontWeight = FontWeight.Bold,
-                        color = statusColor,
+                        color = if (isNeutralZero) TextPrimary else statusColor,
                         fontSize = 14.sp
                     )
                     Text(
-                        text = previewEval.explanation,
+                        text = if (isNeutralZero) {
+                            "Move the slider if you remembered any, or confirm 0 to practice again in 2 min."
+                        } else {
+                            previewEval.explanation
+                        },
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextPrimary
+                        color = if (isNeutralZero) TextSecondary else TextPrimary
                     )
                 }
             }
@@ -773,8 +878,8 @@ private fun StandardReviewContent(
                 onClick = { sliderValue = 0f },
                 label = { Text("Forgot (0)") },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = CoralRegressed.copy(alpha = 0.2f),
-                    selectedLabelColor = CoralRegressed
+                    selectedContainerColor = if (isNeutralZero) SlateContainerHigh else CoralRegressed.copy(alpha = 0.2f),
+                    selectedLabelColor = if (isNeutralZero) TextPrimary else CoralRegressed
                 )
             )
         }
@@ -794,12 +899,12 @@ private fun StandardReviewContent(
                     .testTag("confirm_review_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = statusColor,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = if (isNeutralZero) SlateContainerHigh else statusColor,
+                    contentColor = if (isNeutralZero) TextPrimary else Color(0xFF0F141C)
                 )
             ) {
                 Text(
-                    text = "Confirm & Advance",
+                    text = if (isNeutralZero) "Confirm 0 Characters" else "Confirm & Advance",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )

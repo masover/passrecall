@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,17 +110,18 @@ fun StatsSection(
             }
         } else {
             recentLogs.take(20).forEach { log ->
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SlateSurface),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = SolidColor(BorderOutline)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                        .testTag("history_log_${log.id}")
-                ) {
+                key(log.id) {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = SlateSurface),
+                        border = CardDefaults.outlinedCardBorder().copy(
+                            brush = SolidColor(BorderOutline)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                            .testTag("history_log_${log.id}")
+                    ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -156,8 +158,11 @@ fun StatsSection(
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
                                 )
+                                val formattedDate = remember(log.reviewedAt) {
+                                    timeFormatter.format(Date(log.reviewedAt))
+                                }
                                 Text(
-                                    text = timeFormatter.format(Date(log.reviewedAt)),
+                                    text = formattedDate,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondary
                                 )
@@ -186,6 +191,7 @@ fun StatsSection(
                             )
                         }
                     }
+                }
                 }
             }
         }

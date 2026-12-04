@@ -38,12 +38,3 @@ Play Console requires **2–8 phone screenshots** (9:16 portrait or 16:9, JPEG o
 2. **Active Dashboard** (add 2–3 targets using the built-in presets to show due/upcoming cards and countdowns).
 3. **Practice Recall Dialog** (tap **Practice Recall** on a due card to show the character-count slider and feedback).
 4. **Backup & Restore Sheet** (scroll to the bottom and tap **Backup & Restore**).
-
-## Release Notes (363 / 500 chars)
-```text
-<en-US>
-- Improved Android 15+ edge-to-edge fullscreen layout so lists scroll cleanly behind the navigation bar and avoid display cutouts in portrait and landscape.
-- Added adjustResize keyboard handling and scrollable, keyboard-aware layouts to target editing, review, onboarding, and backup sheets so inputs and buttons stay accessible on smaller screens.
-</en-US>
-```
-

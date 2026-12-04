@@ -1,5 +1,6 @@
 package net.forkbox.passrecall.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,18 +23,23 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -41,21 +47,30 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
+import net.forkbox.passrecall.ui.theme.AmberDue
 import net.forkbox.passrecall.ui.theme.BorderOutline
+import net.forkbox.passrecall.ui.theme.CoralRegressed
+import net.forkbox.passrecall.ui.theme.CyanAccent
 import net.forkbox.passrecall.ui.theme.EmeraldPrimary
 import net.forkbox.passrecall.ui.theme.SlateContainer
 import net.forkbox.passrecall.ui.theme.SlateSurface
@@ -69,17 +84,36 @@ fun AddEditCardDialog(
     existingLabels: Set<String> = emptySet(),
     onSave: (id: Long?, label: String, totalChars: Int, hint: String) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReviewEarly: ((PasswordCard) -> Unit)? = null,
+    onDelete: ((PasswordCard) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var label by remember(cardToEdit) { mutableStateOf(cardToEdit?.label ?: "") }
     var totalChars by remember(cardToEdit) { mutableIntStateOf(cardToEdit?.totalCharacters ?: 16) }
     var hint by remember(cardToEdit) { mutableStateOf(cardToEdit?.hint ?: "") }
     var labelError by remember { mutableStateOf<String?>(null) }
 
+    var currentTime by remember(cardToEdit?.id) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(cardToEdit?.id, cardToEdit?.nextReviewDue) {
+        if (cardToEdit != null) {
+            currentTime = System.currentTimeMillis()
+            while (currentTime < cardToEdit.nextReviewDue) {
+                delay(1000L)
+                currentTime = System.currentTimeMillis()
+            }
+        }
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+            onDismiss()
+        },
         sheetState = sheetState,
         containerColor = SlateSurface,
         dragHandle = null,
@@ -100,17 +134,106 @@ fun AddEditCardDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (cardToEdit == null) "New Password Target" else "Edit Target",
+                    text = if (cardToEdit == null) "New Password Target" else "Target Details & Edit",
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = {
+                        focusManager.clearFocus(force = true)
+                        keyboardController?.hide()
+                        onDismiss()
+                    }
+                ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
                         tint = TextSecondary
                     )
+                }
+            }
+
+            if (cardToEdit != null) {
+                val isDue = currentTime >= cardToEdit.nextReviewDue
+                val remainingMillis = (cardToEdit.nextReviewDue - currentTime).coerceAtLeast(0L)
+                val intervalLabel = MemoryEngine.formatInterval(cardToEdit.currentIntervalMinutes)
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isDue) AmberDue.copy(alpha = 0.12f) else SlateContainer,
+                    border = CardDefaults.outlinedCardBorder().copy(
+                        brush = androidx.compose.ui.graphics.SolidColor(
+                            if (isDue) AmberDue.copy(alpha = 0.55f) else BorderOutline
+                        )
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                tint = if (isDue) AmberDue else CyanAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (isDue) {
+                                    "Due Now · Stage ${cardToEdit.currentStageIndex} ($intervalLabel interval)"
+                                } else {
+                                    "Due in ${MemoryEngine.formatCountdown(remainingMillis, includeSeconds = true)} · Stage ${cardToEdit.currentStageIndex} ($intervalLabel)"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isDue) AmberDue else TextPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        if (onReviewEarly != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    focusManager.clearFocus(force = true)
+                                    keyboardController?.hide()
+                                    onReviewEarly(cardToEdit)
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isDue) AmberDue.copy(alpha = 0.7f) else BorderOutline
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (isDue) AmberDue.copy(alpha = 0.14f) else SlateSurface,
+                                    contentColor = if (isDue) AmberDue else TextPrimary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("edit_sheet_review_early_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PlayCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isDue) "Review Now" else "Review Early",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -309,6 +432,8 @@ fun AddEditCardDialog(
                             labelError = "A target with this label already exists"
                         }
                         else -> {
+                            focusManager.clearFocus(force = true)
+                            keyboardController?.hide()
                             onSave(cardToEdit?.id, trimmed, totalChars, hint)
                         }
                     }
@@ -328,6 +453,36 @@ fun AddEditCardDialog(
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
+            }
+
+            if (cardToEdit != null && onDelete != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = BorderOutline)
+                Spacer(modifier = Modifier.height(12.dp))
+                TextButton(
+                    onClick = {
+                        focusManager.clearFocus(force = true)
+                        keyboardController?.hide()
+                        onDelete(cardToEdit)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = CoralRegressed),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("edit_sheet_delete_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Delete Target",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                }
             }
         }
     }

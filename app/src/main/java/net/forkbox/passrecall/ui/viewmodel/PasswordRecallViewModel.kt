@@ -23,6 +23,7 @@ data class LocalDialogState(
     val reviewingCard: PasswordCard? = null,
     val isAddEditOpen: Boolean = false,
     val cardToEdit: PasswordCard? = null,
+    val cardPendingDelete: PasswordCard? = null,
     val isOnboardingOpen: Boolean = false,
     val isBackupDialogOpen: Boolean = false,
     val pendingImportPayload: BackupPayload? = null,
@@ -39,6 +40,7 @@ data class RecallUiState(
     val reviewingCard: PasswordCard? = null,
     val isAddEditOpen: Boolean = false,
     val cardToEdit: PasswordCard? = null,
+    val cardPendingDelete: PasswordCard? = null,
     val isOnboardingOpen: Boolean = false,
     val isBackupDialogOpen: Boolean = false,
     val pendingImportPayload: BackupPayload? = null,
@@ -73,6 +75,7 @@ class PasswordRecallViewModel(
             reviewingCard = dialog.reviewingCard,
             isAddEditOpen = dialog.isAddEditOpen,
             cardToEdit = dialog.cardToEdit,
+            cardPendingDelete = dialog.cardPendingDelete,
             isOnboardingOpen = dialog.isOnboardingOpen,
             isBackupDialogOpen = dialog.isBackupDialogOpen,
             pendingImportPayload = dialog.pendingImportPayload,
@@ -89,9 +92,30 @@ class PasswordRecallViewModel(
     )
 
     fun startReview(card: PasswordCard) {
-        _dialogState.update { it.copy(reviewingCard = card) }
-        viewModelScope.launch {
-            repository.dismissCardNotification(card.id)
+        val wasAddEditOpen = _dialogState.value.isAddEditOpen
+        if (wasAddEditOpen) {
+            _dialogState.update {
+                it.copy(
+                    isAddEditOpen = false,
+                    cardToEdit = null
+                )
+            }
+            viewModelScope.launch {
+                kotlinx.coroutines.yield()
+                _dialogState.update { it.copy(reviewingCard = card) }
+                repository.dismissCardNotification(card.id)
+            }
+        } else {
+            _dialogState.update {
+                it.copy(
+                    reviewingCard = card,
+                    isAddEditOpen = false,
+                    cardToEdit = null
+                )
+            }
+            viewModelScope.launch {
+                repository.dismissCardNotification(card.id)
+            }
         }
     }
 
@@ -213,11 +237,38 @@ class PasswordRecallViewModel(
         }
     }
 
+    fun requestDeleteCard(card: PasswordCard) {
+        _dialogState.update { it.copy(cardPendingDelete = card) }
+    }
+
+    fun dismissDeleteDialog() {
+        _dialogState.update { it.copy(cardPendingDelete = null) }
+    }
+
+    fun confirmDeleteCard() {
+        val target = _dialogState.value.cardPendingDelete ?: return
+        viewModelScope.launch {
+            repository.deleteCard(target)
+            _dialogState.update {
+                it.copy(
+                    cardPendingDelete = null,
+                    isAddEditOpen = if (it.cardToEdit?.id == target.id) false else it.isAddEditOpen,
+                    cardToEdit = if (it.cardToEdit?.id == target.id) null else it.cardToEdit,
+                    reviewingCard = if (it.reviewingCard?.id == target.id) null else it.reviewingCard,
+                    feedbackMessage = "Target removed."
+                )
+            }
+        }
+    }
+
     fun deleteCard(card: PasswordCard) {
         viewModelScope.launch {
             repository.deleteCard(card)
             _dialogState.update {
                 it.copy(
+                    cardPendingDelete = if (it.cardPendingDelete?.id == card.id) null else it.cardPendingDelete,
+                    isAddEditOpen = if (it.cardToEdit?.id == card.id) false else it.isAddEditOpen,
+                    cardToEdit = if (it.cardToEdit?.id == card.id) null else it.cardToEdit,
                     reviewingCard = if (it.reviewingCard?.id == card.id) null else it.reviewingCard,
                     feedbackMessage = "Target removed."
                 )

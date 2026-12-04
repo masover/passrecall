@@ -2,6 +2,13 @@
 
 All notable changes to PassRecall are documented in this file.
 
+## Upcoming
+
+- **Upcoming Reviews & Target Details Sheet**: Tapping an upcoming target now opens the Target Details & Edit sheet with a live countdown/due status, labeled **Review Early** / **Review Now**, and **Delete Target** controls; the inline **Review Early** button in the list is visually muted to distinguish early practice from due items.
+- **Delete Confirmation**: Added a confirmation dialog before deleting any target from either due cards or the Target Details & Edit sheet.
+- **Clearer Review Prompts & Early-Review State**: Added a live **Early Review** banner that automatically switches to **Due Now** when a target's due time arrives while open, replaced "Zero-Knowledge Mode" phrasing with persistent prompts (*"How many characters do you remember?"* and *"Do you still remember this password?"*), and changed the initial `0/0` recall state to a muted neutral style instead of green.
+- **UI Responsiveness Optimization**: Replaced the root 1-second recomposition loop and per-row timers with event-driven due-time scheduling, locally scoped countdown updates, cached notification channel checks, stable list keys, and cleaner focus/keyboard sheet transitions.
+
 ## [14.0] - 2026-12-03 (`versionCode 14`)
 
 - **Edge-to-Edge Fullscreen Display**: Lists now scroll cleanly behind the transparent navigation bar, while the top bar, lists, and floating buttons respect system bars and display cutouts in both portrait and landscape.

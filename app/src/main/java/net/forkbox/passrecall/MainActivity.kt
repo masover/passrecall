@@ -115,6 +115,7 @@ import net.forkbox.passrecall.notification.NotificationHelper
 import net.forkbox.passrecall.ui.components.AddEditCardDialog
 import net.forkbox.passrecall.ui.components.AllCaughtUpCard
 import net.forkbox.passrecall.ui.components.BackupRestoreDialog
+import net.forkbox.passrecall.ui.components.DeleteTargetConfirmDialog
 import net.forkbox.passrecall.ui.components.HibernationHealthCard
 import net.forkbox.passrecall.ui.components.ImportConfirmDialog
 import net.forkbox.passrecall.ui.components.ImportErrorDialog
@@ -251,17 +252,29 @@ fun PassRecallApp(
     val context = LocalContext.current
     val isEmulator = remember { EmulatorDetector.isEmulator() }
 
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var scheduleTickTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000L)
-            currentTime = System.currentTimeMillis()
+    val (dueCards, upcomingCards) = remember(uiState.allCards, scheduleTickTime) {
+        val now = maxOf(scheduleTickTime, System.currentTimeMillis())
+        val due = mutableListOf<net.forkbox.passrecall.model.PasswordCard>()
+        val upcoming = mutableListOf<net.forkbox.passrecall.model.PasswordCard>()
+        for (card in uiState.allCards) {
+            if (card.nextReviewDue <= now) due.add(card) else upcoming.add(card)
         }
+        due to upcoming
     }
 
-    val dueCards = uiState.allCards.filter { it.nextReviewDue <= currentTime }
-    val upcomingCards = uiState.allCards.filter { it.nextReviewDue > currentTime }
+    val nextDueTimestamp = remember(upcomingCards) {
+        upcomingCards.minOfOrNull { it.nextReviewDue }
+    }
+
+    LaunchedEffect(nextDueTimestamp) {
+        if (nextDueTimestamp != null) {
+            val waitMillis = (nextDueTimestamp - System.currentTimeMillis()).coerceAtLeast(0L) + 50L
+            delay(waitMillis)
+            scheduleTickTime = System.currentTimeMillis()
+        }
+    }
 
     var hadDueCards by remember { mutableStateOf(false) }
     var celebrateAllCaughtUp by remember { mutableStateOf(false) }
@@ -279,6 +292,9 @@ fun PassRecallApp(
     var notificationsEnabled by remember {
         mutableStateOf(NotificationHelper.areNotificationsEnabled(context))
     }
+    var isChannelDisabled by remember {
+        mutableStateOf(NotificationHelper.isChannelSpecificallyDisabled(context))
+    }
 
     var isHibernationRestricted by remember { mutableStateOf(false) }
 
@@ -292,7 +308,9 @@ fun PassRecallApp(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                scheduleTickTime = System.currentTimeMillis()
                 notificationsEnabled = NotificationHelper.areNotificationsEnabled(context)
+                isChannelDisabled = NotificationHelper.isChannelSpecificallyDisabled(context)
                 HibernationHelper.checkHibernationRestricted(context) { restricted ->
                     isHibernationRestricted = restricted
                 }
@@ -408,6 +426,7 @@ fun PassRecallApp(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         notificationsEnabled = isGranted || NotificationHelper.areNotificationsEnabled(context)
+        isChannelDisabled = NotificationHelper.isChannelSpecificallyDisabled(context)
     }
 
     fun openNotificationSettingsOrRequestPermission() {
@@ -692,7 +711,7 @@ fun PassRecallApp(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = if (NotificationHelper.isChannelSpecificallyDisabled(context)) "Review reminder channel is disabled" else "Notifications are disabled",
+                                    text = if (isChannelDisabled) "Review reminder channel is disabled" else "Notifications are disabled",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = AmberDue
@@ -768,13 +787,16 @@ fun PassRecallApp(
                         }
                     }
 
-                    items(dueCards.size) { index ->
+                    items(
+                        count = dueCards.size,
+                        key = { index -> dueCards[index].id }
+                    ) { index ->
                         val card = dueCards[index]
                         SpotlightCard(
                             card = card,
                             onStartReview = { viewModel.startReview(card) },
                             onEdit = { viewModel.openEditCard(card) },
-                            onDelete = { viewModel.deleteCard(card) },
+                            onDelete = { viewModel.requestDeleteCard(card) },
                             testTag = if (index == 0) "spotlight_card" else "spotlight_card_${card.id}"
                         )
                     }
@@ -795,7 +817,7 @@ fun PassRecallApp(
                                 cards = upcomingCards,
                                 onReviewCard = { viewModel.startReview(it) },
                                 onEditCard = { viewModel.openEditCard(it) },
-                                onDeleteCard = { viewModel.deleteCard(it) },
+                                onDeleteCard = { viewModel.requestDeleteCard(it) },
                                 title = "Upcoming Reviews (${upcomingCards.size})"
                             )
                         }
@@ -806,7 +828,6 @@ fun PassRecallApp(
                         AllCaughtUpCard(
                             soonestCard = upcomingCards.firstOrNull(),
                             upcomingCount = upcomingCards.size,
-                            currentTimeMillis = currentTime,
                             celebrate = celebrateAllCaughtUp
                         )
                     }
@@ -826,7 +847,7 @@ fun PassRecallApp(
                                 cards = upcomingCards,
                                 onReviewCard = { viewModel.startReview(it) },
                                 onEditCard = { viewModel.openEditCard(it) },
-                                onDeleteCard = { viewModel.deleteCard(it) },
+                                onDeleteCard = { viewModel.requestDeleteCard(it) },
                                 title = "Upcoming Reviews (${upcomingCards.size})"
                             )
                         }
@@ -913,6 +934,12 @@ fun PassRecallApp(
             },
             onDismiss = {
                 viewModel.dismissAddEdit()
+            },
+            onReviewEarly = { card ->
+                viewModel.startReview(card)
+            },
+            onDelete = { card ->
+                viewModel.requestDeleteCard(card)
             }
         )
     }
@@ -973,6 +1000,15 @@ fun PassRecallApp(
                 )
             },
             onDismiss = { viewModel.dismissImportError() }
+        )
+    }
+
+    // Alert Dialog: Confirm Target Deletion
+    if (uiState.cardPendingDelete != null) {
+        DeleteTargetConfirmDialog(
+            card = uiState.cardPendingDelete!!,
+            onConfirm = { viewModel.confirmDeleteCard() },
+            onDismiss = { viewModel.dismissDeleteDialog() }
         )
     }
 }

@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -26,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,13 +76,15 @@ fun SecondaryCardsSection(
         Spacer(modifier = Modifier.height(10.dp))
 
         cards.forEach { card ->
-            SecondaryCardItem(
-                card = card,
-                onReviewCard = { onReviewCard(card) },
-                onEditCard = { onEditCard(card) },
-                onDeleteCard = { onDeleteCard(card) },
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            key(card.id) {
+                SecondaryCardItem(
+                    card = card,
+                    onReviewCard = { onReviewCard(card) },
+                    onEditCard = { onEditCard(card) },
+                    onDeleteCard = { onDeleteCard(card) },
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
         }
     }
 }
@@ -96,11 +97,20 @@ private fun SecondaryCardItem(
     onDeleteCard: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var currentTime by remember(card.id, card.nextReviewDue) {
+        mutableLongStateOf(System.currentTimeMillis())
+    }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000L)
+    LaunchedEffect(card.id, card.nextReviewDue) {
+        currentTime = System.currentTimeMillis()
+        while (currentTime < card.nextReviewDue) {
+            val remaining = (card.nextReviewDue - currentTime).coerceAtLeast(0L)
+            val stepDelay = when {
+                remaining <= 15_000L -> remaining + 50L
+                remaining <= 65_000L -> 15_000L
+                else -> 30_000L
+            }
+            delay(stepDelay)
             currentTime = System.currentTimeMillis()
         }
     }
@@ -118,6 +128,7 @@ private fun SecondaryCardItem(
     val intervalStr = MemoryEngine.formatInterval(card.currentIntervalMinutes)
 
     Card(
+        onClick = onEditCard,
         modifier = modifier
             .fillMaxWidth()
             .testTag("secondary_card_${card.id}"),
@@ -171,48 +182,18 @@ private fun SecondaryCardItem(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onReviewCard,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("review_early_${card.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Review Early",
-                        tint = if (isDue) AmberDue else EmeraldPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = onEditCard,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("edit_card_${card.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit target",
-                        tint = TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = onDeleteCard,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("delete_card_${card.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete",
-                        tint = TextSecondary.copy(alpha = 0.6f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+            IconButton(
+                onClick = onReviewCard,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("review_early_${card.id}")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PlayCircle,
+                    contentDescription = if (isDue) "Review Now" else "Review Early",
+                    tint = if (isDue) AmberDue else TextSecondary.copy(alpha = 0.78f),
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }

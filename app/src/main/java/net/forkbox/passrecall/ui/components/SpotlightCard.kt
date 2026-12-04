@@ -73,10 +73,13 @@ fun SpotlightCard(
     onSnooze: (() -> Unit)? = null,
     testTag: String = "spotlight_card"
 ) {
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var currentTime by remember(card.id, card.nextReviewDue) {
+        mutableLongStateOf(System.currentTimeMillis())
+    }
 
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(card.id, card.nextReviewDue) {
+        currentTime = System.currentTimeMillis()
+        while (currentTime < card.nextReviewDue) {
             delay(1000L)
             currentTime = System.currentTimeMillis()
         }
