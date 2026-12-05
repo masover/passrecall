@@ -13,15 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.forkbox.passrecall.model.PasswordCard
-import net.forkbox.passrecall.ui.theme.CoralRegressed
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 @Composable
 fun DeleteTargetConfirmDialog(
@@ -29,14 +25,16 @@ fun DeleteTargetConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = PassRecallTheme.colors
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
         icon = {
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = null,
-                tint = CoralRegressed,
+                tint = colors.coralRegressed,
                 modifier = Modifier.size(28.dp)
             )
         },
@@ -44,7 +42,7 @@ fun DeleteTargetConfirmDialog(
             Text(
                 text = "Delete Target?",
                 style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -52,7 +50,7 @@ fun DeleteTargetConfirmDialog(
             Text(
                 text = "Delete \"${card.label}\"? This permanently removes the target, its hint, and its reminder schedule.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
+                color = colors.textSecondary
             )
         },
         confirmButton = {
@@ -60,8 +58,8 @@ fun DeleteTargetConfirmDialog(
                 onClick = onConfirm,
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CoralRegressed,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.coralRegressed,
+                    contentColor = colors.onAccent
                 ),
                 modifier = Modifier.testTag("confirm_delete_button")
             ) {
@@ -78,7 +76,7 @@ fun DeleteTargetConfirmDialog(
             ) {
                 Text(
                     text = "Cancel",
-                    color = TextSecondary,
+                    color = colors.textSecondary,
                     fontWeight = FontWeight.SemiBold
                 )
             }

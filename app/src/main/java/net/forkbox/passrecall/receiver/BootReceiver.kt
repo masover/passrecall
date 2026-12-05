@@ -44,7 +44,7 @@ class BootReceiver : BroadcastReceiver() {
                         AlarmScheduler.cancelAlarm(context)
                     }
                 } finally {
-                    pendingResult.finish()
+                    pendingResult?.finish()
                 }
             }
         }

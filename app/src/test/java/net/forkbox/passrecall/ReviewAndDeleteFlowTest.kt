@@ -214,6 +214,7 @@ class ReviewAndDeleteFlowTest {
 
         // Wait past nextReviewDue and verify the open sheet switches dynamically to normal Due Now state
         Thread.sleep(1_600L)
+        composeTestRule.mainClock.advanceTimeBy(1_600L)
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("REVIEW · DUE NOW").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("early_review_banner").assertDoesNotExist()

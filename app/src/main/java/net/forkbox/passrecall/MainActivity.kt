@@ -24,9 +24,12 @@ import kotlinx.coroutines.withContext
 import net.forkbox.passrecall.data.BackupCodec
 import net.forkbox.passrecall.notification.AlarmScheduler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,11 +53,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
@@ -72,8 +75,10 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -91,25 +96,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.delay
-import net.forkbox.passrecall.ui.util.EmulatorDetector
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import net.forkbox.passrecall.notification.HibernationHelper
 import net.forkbox.passrecall.notification.NotificationHelper
 import net.forkbox.passrecall.ui.components.AddEditCardDialog
@@ -124,16 +128,9 @@ import net.forkbox.passrecall.ui.components.ReviewDialog
 import net.forkbox.passrecall.ui.components.SecondaryCardsSection
 import net.forkbox.passrecall.ui.components.SpotlightCard
 import net.forkbox.passrecall.ui.components.StatsSection
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
 import net.forkbox.passrecall.ui.theme.MyApplicationTheme
-import net.forkbox.passrecall.ui.theme.ObsidianBg
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
+import net.forkbox.passrecall.ui.util.EmulatorDetector
 
 class MainActivity : ComponentActivity() {
 
@@ -157,8 +154,33 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent, allowBackupUri = savedInstanceState == null)
 
         setContent {
-            MyApplicationTheme {
-                PassRecallApp(viewModel = viewModel)
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val isSystemDark = isSystemInDarkTheme()
+            val useLightSystemBars = uiState.isHighContrast && !isSystemDark
+
+            DisposableEffect(useLightSystemBars) {
+                val systemBarStyle = if (useLightSystemBars) {
+                    androidx.activity.SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                } else {
+                    androidx.activity.SystemBarStyle.dark(
+                        android.graphics.Color.TRANSPARENT
+                    )
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = systemBarStyle,
+                    navigationBarStyle = systemBarStyle
+                )
+                onDispose {}
+            }
+
+            MyApplicationTheme(
+                highContrast = uiState.isHighContrast,
+                darkTheme = isSystemDark
+            ) {
+                PassRecallApp(viewModel = viewModel, uiState = uiState)
             }
         }
     }
@@ -244,9 +266,10 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PassRecallApp(
-    viewModel: net.forkbox.passrecall.ui.viewmodel.PasswordRecallViewModel
+    viewModel: net.forkbox.passrecall.ui.viewmodel.PasswordRecallViewModel,
+    uiState: net.forkbox.passrecall.ui.viewmodel.RecallUiState = viewModel.uiState.collectAsStateWithLifecycle().value
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = PassRecallTheme.colors
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -523,7 +546,7 @@ fun PassRecallApp(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = ObsidianBg,
+        containerColor = colors.obsidianBg,
         contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -546,12 +569,16 @@ fun PassRecallApp(
                                 text = "PassRecall",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Zero-Knowledge Spaced Repetition",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = EmeraldPrimary
+                                color = colors.emeraldPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -588,9 +615,30 @@ fun PassRecallApp(
                             Icon(
                                 imageVector = Icons.Default.NotificationsActive,
                                 contentDescription = "Trigger test review notification (Emulator Only)",
-                                tint = AmberDue
+                                tint = colors.amberDue
                             )
                         }
+                    }
+                    OutlinedIconToggleButton(
+                        checked = uiState.isHighContrast,
+                        onCheckedChange = { viewModel.setHighContrast(it) },
+                        border = BorderStroke(1.5.dp, colors.contrastToggleBorder),
+                        colors = IconButtonDefaults.outlinedIconToggleButtonColors(
+                            containerColor = colors.contrastToggleContainer,
+                            contentColor = colors.contrastToggleContent,
+                            checkedContainerColor = colors.contrastToggleContent,
+                            checkedContentColor = colors.contrastToggleContainer
+                        ),
+                        modifier = Modifier.testTag("top_bar_contrast_toggle")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Contrast,
+                            contentDescription = if (uiState.isHighContrast) {
+                                "Disable High-Contrast Mode"
+                            } else {
+                                "Enable High-Contrast Mode"
+                            }
+                        )
                     }
                     IconButton(
                         onClick = { viewModel.openOnboarding() },
@@ -599,7 +647,7 @@ fun PassRecallApp(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = "Zero-Knowledge Disclosure & Info",
-                            tint = TextSecondary
+                            tint = colors.textSecondary
                         )
                     }
                     IconButton(
@@ -609,12 +657,12 @@ fun PassRecallApp(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Add password target",
-                            tint = EmeraldPrimary
+                            tint = colors.emeraldPrimary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ObsidianBg
+                    containerColor = colors.obsidianBg
                 )
             )
         },
@@ -629,30 +677,30 @@ fun PassRecallApp(
                             onClick = {
                                 (context as? android.app.Activity)?.finish()
                             },
-                            containerColor = SlateContainer,
-                            contentColor = TextPrimary,
+                            containerColor = colors.slateContainer,
+                            contentColor = colors.textPrimary,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.testTag("fab_done_quit")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = EmeraldPrimary,
+                                tint = colors.emeraldPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Done for now (quit)",
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = colors.textPrimary
                             )
                         }
                     }
 
                     FloatingActionButton(
                         onClick = { viewModel.openAddCard() },
-                        containerColor = EmeraldPrimary,
-                        contentColor = Color(0xFF0F141C),
+                        containerColor = colors.emeraldPrimary,
+                        contentColor = colors.onAccent,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.testTag("fab_add_card")
                     ) {
@@ -687,9 +735,10 @@ fun PassRecallApp(
                 item {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = AmberDue.copy(alpha = 0.12f),
+                        color = colors.tintSurface(colors.amberDue, standardAlpha = 0.12f),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            brush = SolidColor(AmberDue.copy(alpha = 0.7f))
+                            brush = SolidColor(colors.accentBorder(colors.amberDue, standardAlpha = 0.7f)),
+                            width = colors.borderWidth
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -706,7 +755,7 @@ fun PassRecallApp(
                                 Icon(
                                     imageVector = Icons.Default.NotificationsOff,
                                     contentDescription = null,
-                                    tint = AmberDue,
+                                    tint = colors.amberDue,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -714,22 +763,22 @@ fun PassRecallApp(
                                     text = if (isChannelDisabled) "Review reminder channel is disabled" else "Notifications are disabled",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = AmberDue
+                                    color = colors.amberDue
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "Practice reminders won't be delivered while notifications or the reminder channel are turned off in settings.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextPrimary
+                                color = colors.textPrimary
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { openNotificationSettingsOrRequestPermission() },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = AmberDue,
-                                    contentColor = Color(0xFF0F141C)
+                                    containerColor = colors.amberDue,
+                                    contentColor = colors.onAccent
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -775,13 +824,13 @@ fun PassRecallApp(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(AmberDue)
+                                    .background(colors.amberDue)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Due for Review (${dueCards.size})",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = AmberDue,
+                                color = colors.amberDue,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -865,10 +914,10 @@ fun PassRecallApp(
                 OutlinedButton(
                     onClick = { viewModel.openBackupDialog() },
                     shape = RoundedCornerShape(14.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderOutline),
+                    border = BorderStroke(colors.borderWidth, colors.borderOutline),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = SlateSurface,
-                        contentColor = TextPrimary
+                        containerColor = colors.slateSurface,
+                        contentColor = colors.textPrimary
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -878,7 +927,7 @@ fun PassRecallApp(
                     Icon(
                         imageVector = Icons.Default.ImportExport,
                         contentDescription = null,
-                        tint = CyanAccent,
+                        tint = colors.cyanAccent,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -886,7 +935,7 @@ fun PassRecallApp(
                         text = "Backup & Restore",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                 }
             }
@@ -953,6 +1002,10 @@ fun PassRecallApp(
             },
             onDismiss = {
                 viewModel.completeOnboarding()
+            },
+            isHighContrast = uiState.isHighContrast,
+            onToggleHighContrast = { enabled ->
+                viewModel.setHighContrast(enabled)
             }
         )
     }
@@ -1045,14 +1098,16 @@ fun EmptyStateCard(
     onSelectPreset: (label: String, chars: Int, hint: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = PassRecallTheme.colors
     Card(
         modifier = modifier
             .fillMaxWidth()
             .testTag("empty_state_card"),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SlateSurface),
+        colors = CardDefaults.cardColors(containerColor = colors.slateSurface),
         border = CardDefaults.outlinedCardBorder().copy(
-            brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
+            brush = SolidColor(colors.borderOutline),
+            width = colors.borderWidth
         )
     ) {
         Column(
@@ -1065,7 +1120,7 @@ fun EmptyStateCard(
                 modifier = Modifier
                     .size(68.dp)
                     .clip(CircleShape)
-                    .background(SlateContainer),
+                    .background(colors.slateContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -1082,7 +1137,7 @@ fun EmptyStateCard(
             Text(
                 text = "Train Your Password Memory",
                 style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
 
@@ -1091,7 +1146,7 @@ fun EmptyStateCard(
             Text(
                 text = "PassRecall accelerates long-term password retention without ever asking for or storing the password text.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
+                color = colors.textSecondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
@@ -1105,8 +1160,8 @@ fun EmptyStateCard(
                     .testTag("start_first_target_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.emeraldPrimary,
+                    contentColor = colors.onAccent
                 )
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1120,7 +1175,7 @@ fun EmptyStateCard(
             Text(
                 text = "Or start with a common template:",
                 style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -1134,9 +1189,10 @@ fun EmptyStateCard(
             presets.forEach { (label, chars, hint) ->
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = SlateContainer,
+                    color = colors.slateContainer,
                     border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
+                        brush = SolidColor(colors.borderOutline),
+                        width = colors.borderWidth
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1154,19 +1210,19 @@ fun EmptyStateCard(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextPrimary,
+                                color = colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = "$chars chars · $hint",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = colors.textSecondary
                             )
                         }
                         Icon(
                             imageVector = Icons.Default.Key,
                             contentDescription = null,
-                            tint = CyanAccent,
+                            tint = colors.cyanAccent,
                             modifier = Modifier.size(18.dp)
                         )
                     }

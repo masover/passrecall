@@ -25,6 +25,7 @@ data class LocalDialogState(
     val cardToEdit: PasswordCard? = null,
     val cardPendingDelete: PasswordCard? = null,
     val isOnboardingOpen: Boolean = false,
+    val isHighContrast: Boolean = false,
     val isBackupDialogOpen: Boolean = false,
     val pendingImportPayload: BackupPayload? = null,
     val importErrorMessage: String? = null,
@@ -42,6 +43,7 @@ data class RecallUiState(
     val cardToEdit: PasswordCard? = null,
     val cardPendingDelete: PasswordCard? = null,
     val isOnboardingOpen: Boolean = false,
+    val isHighContrast: Boolean = false,
     val isBackupDialogOpen: Boolean = false,
     val pendingImportPayload: BackupPayload? = null,
     val importErrorMessage: String? = null,
@@ -55,7 +57,8 @@ class PasswordRecallViewModel(
 
     private val _dialogState = MutableStateFlow(
         LocalDialogState(
-            isOnboardingOpen = !repository.hasCompletedOnboarding()
+            isOnboardingOpen = !repository.hasCompletedOnboarding(),
+            isHighContrast = repository.isHighContrastEnabled()
         )
     )
 
@@ -77,6 +80,7 @@ class PasswordRecallViewModel(
             cardToEdit = dialog.cardToEdit,
             cardPendingDelete = dialog.cardPendingDelete,
             isOnboardingOpen = dialog.isOnboardingOpen,
+            isHighContrast = dialog.isHighContrast,
             isBackupDialogOpen = dialog.isBackupDialogOpen,
             pendingImportPayload = dialog.pendingImportPayload,
             importErrorMessage = dialog.importErrorMessage,
@@ -87,7 +91,8 @@ class PasswordRecallViewModel(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = RecallUiState(
-            isOnboardingOpen = !repository.hasCompletedOnboarding()
+            isOnboardingOpen = !repository.hasCompletedOnboarding(),
+            isHighContrast = repository.isHighContrastEnabled()
         )
     )
 
@@ -296,6 +301,15 @@ class PasswordRecallViewModel(
 
     fun dismissOnboarding() {
         _dialogState.update { it.copy(isOnboardingOpen = false) }
+    }
+
+    fun setHighContrast(enabled: Boolean) {
+        repository.setHighContrastEnabled(enabled)
+        _dialogState.update { it.copy(isHighContrast = enabled) }
+    }
+
+    fun toggleHighContrast() {
+        setHighContrast(!_dialogState.value.isHighContrast)
     }
 
     fun openBackupDialog() {

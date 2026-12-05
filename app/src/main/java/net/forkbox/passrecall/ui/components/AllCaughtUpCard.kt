@@ -39,11 +39,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 @Composable
 fun AllCaughtUpCard(
@@ -52,6 +48,7 @@ fun AllCaughtUpCard(
     celebrate: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val colors = PassRecallTheme.colors
     val badgeScale = remember { Animatable(1f) }
     LaunchedEffect(celebrate) {
         if (celebrate) {
@@ -84,12 +81,12 @@ fun AllCaughtUpCard(
             .fillMaxWidth()
             .testTag("all_caught_up_card"),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SlateSurface),
+        colors = CardDefaults.cardColors(containerColor = colors.slateSurface),
         border = CardDefaults.outlinedCardBorder().copy(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    EmeraldPrimary.copy(alpha = 0.55f),
-                    BorderOutline
+                    colors.accentBorder(colors.emeraldPrimary, standardAlpha = 0.55f),
+                    colors.borderOutline
                 )
             ),
             width = 1.5.dp
@@ -109,13 +106,13 @@ fun AllCaughtUpCard(
                         scaleY = badgeScale.value
                     }
                     .clip(CircleShape)
-                    .background(EmeraldPrimary.copy(alpha = 0.14f)),
+                    .background(colors.tintSurface(colors.emeraldPrimary, standardAlpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = "All caught up",
-                    tint = EmeraldPrimary,
+                    tint = colors.emeraldPrimary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -126,7 +123,7 @@ fun AllCaughtUpCard(
                 Text(
                     text = "All caught up!",
                     style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -145,7 +142,7 @@ fun AllCaughtUpCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = colors.textSecondary
                 )
             }
         }

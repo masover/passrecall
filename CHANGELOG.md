@@ -3,6 +3,11 @@
 All notable changes to PassRecall are documented in this file.
 You'll likely see changes recorded here before the version is live on the Play Store.
 
+## [Upcoming]
+
+- **High-Contrast Mode**: Added an offline-persisted High-Contrast Mode that automatically follows your device's light or dark appearance (pure white/black surfaces, stronger 1.5dp borders, high-contrast accents, and adaptive system bar icons) for e-paper and high-visibility displays.
+- **Accessible High-Contrast Toggles**: Added clearly labeled High-Contrast Mode controls at the top of the welcome screen (*"Follows device light/dark mode"*) and in the main top bar, styled with high contrast in both default dark mode and High-Contrast Mode so e-reader users can easily find and toggle them.
+
 ## [15.0] - 2026-12-03 (`versionCode 15`)
 
 - **Upcoming Reviews & Target Details Sheet**: Tapping an upcoming target now opens the Target Details & Edit sheet with a live countdown/due status, labeled **Review Early** / **Review Now**, and **Delete Target** controls; the inline **Review Early** button in the list is visually muted to distinguish early practice from due items.

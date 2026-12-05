@@ -24,15 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.forkbox.passrecall.notification.HibernationHelper
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.TextPrimary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 /**
  * Preventative home-screen card warning users with >1-day review intervals about Android's
@@ -51,11 +49,13 @@ fun HibernationHealthCard(
     modifier: Modifier = Modifier
 ) {
     val toggleLabel = remember { HibernationHelper.getUnusedToggleLabel() }
+    val colors = PassRecallTheme.colors
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = CyanAccent.copy(alpha = 0.10f),
+        color = colors.tintSurface(colors.cyanAccent, standardAlpha = 0.10f),
         border = CardDefaults.outlinedCardBorder().copy(
-            brush = SolidColor(CyanAccent.copy(alpha = 0.65f))
+            brush = SolidColor(colors.accentBorder(colors.cyanAccent, standardAlpha = 0.65f)),
+            width = colors.borderWidth
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -72,7 +72,7 @@ fun HibernationHealthCard(
                 Icon(
                     imageVector = Icons.Default.Shield,
                     contentDescription = null,
-                    tint = CyanAccent,
+                    tint = colors.cyanAccent,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -80,14 +80,14 @@ fun HibernationHealthCard(
                     text = "Keep notifications working",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = CyanAccent
+                    color = colors.cyanAccent
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "If it gets long enough between reviews, Android may stop sending notifications! Turn off \"$toggleLabel\" to keep getting notified.",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 lineHeight = 18.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -95,8 +95,8 @@ fun HibernationHealthCard(
                 onClick = onKeepAppActive,
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CyanAccent,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.cyanAccent,
+                    contentColor = colors.onAccent
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

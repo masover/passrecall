@@ -52,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -60,14 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.forkbox.passrecall.data.BackupPayload
 import net.forkbox.passrecall.data.ImportMode
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -85,11 +77,13 @@ fun BackupRestoreDialog(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val hasDataToExport = cardCount > 0 || logCount > 0
+    val colors = PassRecallTheme.colors
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
+        contentColor = colors.textPrimary,
         dragHandle = null,
         modifier = modifier.testTag("backup_restore_sheet")
     ) {
@@ -109,7 +103,7 @@ fun BackupRestoreDialog(
                 Text(
                     text = "Backup & Restore",
                     style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(
@@ -119,7 +113,7 @@ fun BackupRestoreDialog(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = TextSecondary
+                        tint = colors.textSecondary
                     )
                 }
             }
@@ -128,9 +122,10 @@ fun BackupRestoreDialog(
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = SlateContainer,
+                color = colors.slateContainer,
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = SolidColor(BorderOutline)
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -141,14 +136,14 @@ fun BackupRestoreDialog(
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = null,
-                        tint = EmeraldPrimary,
+                        tint = colors.emeraldPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Backups save a readable .passrecall.json file with your targets, schedules, hints, and recent review logs. Passwords are never included.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -158,7 +153,7 @@ fun BackupRestoreDialog(
             Text(
                 text = "Export Backup",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -169,7 +164,7 @@ fun BackupRestoreDialog(
                     "Add at least one password target before exporting."
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -179,8 +174,8 @@ fun BackupRestoreDialog(
                 enabled = hasDataToExport,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.emeraldPrimary,
+                    contentColor = colors.onAccent
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -206,9 +201,9 @@ fun BackupRestoreDialog(
                 onClick = onSaveToFile,
                 enabled = hasDataToExport,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, BorderOutline),
+                border = BorderStroke(colors.borderWidth, colors.borderOutline),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = CyanAccent
+                    contentColor = colors.cyanAccent
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -229,20 +224,20 @@ fun BackupRestoreDialog(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-            HorizontalDivider(color = BorderOutline)
+            HorizontalDivider(color = colors.borderOutline)
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
                 text = "Restore Backup",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Pick a .passrecall.json file from your device or Google Drive, or share/open one directly into PassRecall.",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -250,9 +245,9 @@ fun BackupRestoreDialog(
             OutlinedButton(
                 onClick = onPickImportFile,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, CyanAccent.copy(alpha = 0.6f)),
+                border = BorderStroke(colors.borderWidth, colors.accentBorder(colors.cyanAccent, standardAlpha = 0.6f)),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = CyanAccent
+                    contentColor = colors.cyanAccent
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -294,11 +289,13 @@ fun ImportConfirmDialog(
         payload.cards.count { it.label.trim() in trimmedExisting }
     }
     val dateFormatter = remember { SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.getDefault()) }
+    val colors = PassRecallTheme.colors
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
+        contentColor = colors.textPrimary,
         dragHandle = null,
         modifier = modifier.testTag("import_confirm_sheet")
     ) {
@@ -318,7 +315,7 @@ fun ImportConfirmDialog(
                 Text(
                     text = "Import PassRecall Backup",
                     style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(
@@ -328,7 +325,7 @@ fun ImportConfirmDialog(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = TextSecondary
+                        tint = colors.textSecondary
                     )
                 }
             }
@@ -338,9 +335,10 @@ fun ImportConfirmDialog(
             // Backup summary card
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = SlateContainer,
+                color = colors.slateContainer,
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = SolidColor(BorderOutline)
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -348,7 +346,7 @@ fun ImportConfirmDialog(
                     Text(
                         text = "${payload.cards.size} target(s) · ${payload.reviewLogs.size} review log(s)",
                         style = MaterialTheme.typography.titleSmall,
-                        color = CyanAccent,
+                        color = colors.cyanAccent,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -359,14 +357,14 @@ fun ImportConfirmDialog(
                             "Exported ${dateFormatter.format(Date(payload.exportedAt))} (schema v${payload.schemaVersion})"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                     if (payload.renamedDuplicateCount > 0) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${payload.renamedDuplicateCount} duplicate label(s) in this older backup were renamed (e.g. \"Name (2)\") before checking conflicts.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = CyanAccent
+                            color = colors.cyanAccent
                         )
                     }
                     if (existingCount > 0) {
@@ -378,7 +376,7 @@ fun ImportConfirmDialog(
                                 "No label overlap with your $existingCount existing target(s)."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (overlapCount > 0) AmberDue else EmeraldPrimary
+                            color = if (overlapCount > 0) colors.amberDue else colors.emeraldPrimary
                         )
                     }
                 }
@@ -390,7 +388,7 @@ fun ImportConfirmDialog(
                 Text(
                     text = "How should existing data be handled?",
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -436,9 +434,9 @@ fun ImportConfirmDialog(
                 else -> "Merge Backup"
             }
             val confirmBg = if (existingCount > 0 && selectedMode == ImportMode.REPLACE_ALL) {
-                AmberDue
+                colors.amberDue
             } else {
-                EmeraldPrimary
+                colors.emeraldPrimary
             }
 
             Button(
@@ -446,7 +444,7 @@ fun ImportConfirmDialog(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = confirmBg,
-                    contentColor = Color(0xFF0F141C)
+                    contentColor = colors.onAccent
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -479,7 +477,7 @@ fun ImportConfirmDialog(
             ) {
                 Text(
                     text = "Cancel",
-                    color = TextSecondary,
+                    color = colors.textSecondary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -496,13 +494,14 @@ private fun ImportModeOptionCard(
     onClick: () -> Unit,
     testTag: String
 ) {
-    val activeColor = if (isDestructive) AmberDue else EmeraldPrimary
+    val colors = PassRecallTheme.colors
+    val activeColor = if (isDestructive) colors.amberDue else colors.emeraldPrimary
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) activeColor.copy(alpha = 0.08f) else SlateContainer,
+        color = if (selected) colors.tintSurface(activeColor, standardAlpha = 0.08f) else colors.slateContainer,
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) activeColor else BorderOutline
+            width = if (selected) 2.dp else colors.borderWidth,
+            color = if (selected) activeColor else colors.borderOutline
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -520,7 +519,7 @@ private fun ImportModeOptionCard(
                 onClick = onClick,
                 colors = RadioButtonDefaults.colors(
                     selectedColor = activeColor,
-                    unselectedColor = TextSecondary
+                    unselectedColor = colors.textSecondary
                 ),
                 modifier = Modifier.size(24.dp)
             )
@@ -529,14 +528,14 @@ private fun ImportModeOptionCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (selected) activeColor else TextPrimary,
+                    color = if (selected) activeColor else colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = colors.textSecondary
                 )
             }
         }
@@ -549,14 +548,15 @@ fun ImportErrorDialog(
     onChooseAnotherFile: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = PassRecallTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
         icon = {
             Icon(
                 imageVector = Icons.Default.ErrorOutline,
                 contentDescription = null,
-                tint = AmberDue,
+                tint = colors.amberDue,
                 modifier = Modifier.size(28.dp)
             )
         },
@@ -564,7 +564,7 @@ fun ImportErrorDialog(
             Text(
                 text = "Could Not Import Backup",
                 style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -572,7 +572,7 @@ fun ImportErrorDialog(
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
+                color = colors.textSecondary,
                 modifier = Modifier.testTag("import_error_message")
             )
         },
@@ -581,8 +581,8 @@ fun ImportErrorDialog(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.emeraldPrimary,
+                    contentColor = colors.onAccent
                 ),
                 modifier = Modifier.testTag("dismiss_import_error_button")
             ) {
@@ -599,7 +599,7 @@ fun ImportErrorDialog(
             ) {
                 Text(
                     text = "Choose Another File",
-                    color = CyanAccent,
+                    color = colors.cyanAccent,
                     fontWeight = FontWeight.SemiBold
                 )
             }

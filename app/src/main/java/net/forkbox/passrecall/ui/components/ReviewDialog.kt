@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingFlat
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CheckCircle
@@ -33,9 +36,6 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingFlat
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -67,7 +67,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -75,16 +76,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CoralRegressed
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateContainerHigh
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,7 +94,8 @@ fun ReviewDialog(
     LaunchedEffect(card.id, card.nextReviewDue) {
         currentTime = System.currentTimeMillis()
         while (currentTime < card.nextReviewDue) {
-            delay(1000L)
+            val remaining = (card.nextReviewDue - currentTime).coerceAtLeast(0L)
+            delay(minOf(1000L, remaining + 50L))
             currentTime = System.currentTimeMillis()
         }
     }
@@ -110,10 +103,13 @@ fun ReviewDialog(
     val isEarlyReview = currentTime < card.nextReviewDue
     val remainingMillis = (card.nextReviewDue - currentTime).coerceAtLeast(0L)
 
+    val colors = PassRecallTheme.colors
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
+        contentColor = colors.textPrimary,
         dragHandle = null,
         modifier = modifier.testTag("review_dialog_sheet")
     ) {
@@ -144,12 +140,14 @@ private fun EarlyReviewBanner(
     visible: Boolean,
     remainingMillis: Long
 ) {
+    val colors = PassRecallTheme.colors
     AnimatedVisibility(visible = visible) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = CyanAccent.copy(alpha = 0.10f),
+            color = colors.tintSurface(colors.cyanAccent, standardAlpha = 0.10f),
             border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(CyanAccent.copy(alpha = 0.5f))
+                brush = SolidColor(colors.accentBorder(colors.cyanAccent, standardAlpha = 0.5f)),
+                width = colors.borderWidth
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,7 +161,7 @@ private fun EarlyReviewBanner(
                 Icon(
                     imageVector = Icons.Default.Schedule,
                     contentDescription = null,
-                    tint = CyanAccent,
+                    tint = colors.cyanAccent,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -171,14 +169,14 @@ private fun EarlyReviewBanner(
                     Text(
                         text = "Early Review · Due in ${MemoryEngine.formatCountdown(remainingMillis, includeSeconds = true)}",
                         style = MaterialTheme.typography.labelLarge,
-                        color = CyanAccent,
+                        color = colors.cyanAccent,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "This target isn't due yet. Reviewing now still updates your next practice time.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -197,6 +195,7 @@ private fun MasteredReviewContent(
 ) {
     var isForgottenStep by remember { mutableStateOf(false) }
     var forgottenTotalChars by remember { mutableIntStateOf(16) }
+    val colors = PassRecallTheme.colors
 
     Column(
         modifier = Modifier
@@ -220,9 +219,9 @@ private fun MasteredReviewContent(
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
-                        isForgottenStep -> CoralRegressed
-                        isEarlyReview -> CyanAccent
-                        else -> EmeraldPrimary
+                        isForgottenStep -> colors.coralRegressed
+                        isEarlyReview -> colors.cyanAccent
+                        else -> colors.emeraldPrimary
                     },
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
@@ -231,7 +230,7 @@ private fun MasteredReviewContent(
                 Text(
                     text = card.label,
                     style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -239,7 +238,7 @@ private fun MasteredReviewContent(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Close",
-                    tint = TextSecondary
+                    tint = colors.textSecondary
                 )
             }
         }
@@ -256,7 +255,7 @@ private fun MasteredReviewContent(
             Text(
                 text = "Do you still remember this password?",
                 style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag("mastered_question_prompt")
             )
@@ -270,13 +269,13 @@ private fun MasteredReviewContent(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = EmeraldPrimary,
+                    tint = colors.emeraldPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "Mastered (10/10) · Stage ${card.currentStageIndex} · ${MemoryEngine.formatInterval(card.currentIntervalMinutes)} interval",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = colors.textSecondary
                 )
             }
 
@@ -285,13 +284,14 @@ private fun MasteredReviewContent(
             Text(
                 text = "10 consecutive full recalls achieved — stored length was purged for privacy.",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             AnimatedVisibility(visible = card.hint.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = SlateContainer.copy(alpha = 0.5f),
+                    color = if (colors.isHighContrast) colors.slateContainer else colors.slateContainer.copy(alpha = 0.5f),
+                    border = if (colors.isHighContrast) BorderStroke(colors.borderWidth, colors.borderOutline) else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp)
@@ -303,14 +303,14 @@ private fun MasteredReviewContent(
                         Icon(
                             imageVector = Icons.Default.Lightbulb,
                             contentDescription = null,
-                            tint = CyanAccent,
+                            tint = colors.cyanAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Hint: ${card.hint}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -330,8 +330,8 @@ private fun MasteredReviewContent(
                         .testTag("mastered_pass_button"),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = EmeraldPrimary,
-                        contentColor = Color(0xFF0F141C)
+                        containerColor = colors.emeraldPrimary,
+                        contentColor = colors.onAccent
                     )
                 ) {
                     Icon(
@@ -354,15 +354,16 @@ private fun MasteredReviewContent(
                         .height(48.dp)
                         .testTag("mastered_forgot_button"),
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(colors.borderWidth, colors.coralRegressed),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = CoralRegressed
+                        contentColor = colors.coralRegressed
                     )
                 ) {
                     Icon(
                         imageVector = Icons.Default.Error,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = CoralRegressed
+                        tint = colors.coralRegressed
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -378,18 +379,19 @@ private fun MasteredReviewContent(
                         .fillMaxWidth()
                         .height(48.dp)
                         .testTag("unsure_snooze_button"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(colors.borderWidth, colors.borderOutline)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Alarm,
                         contentDescription = null,
-                        tint = TextSecondary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Unsure / Ask Later (Snooze 1h)",
-                        color = TextSecondary,
+                        color = colors.textSecondary,
                         fontSize = 14.sp
                     )
                 }
@@ -402,14 +404,14 @@ private fun MasteredReviewContent(
                 Text(
                     text = "How long is the full password?",
                     style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Enter character count to rebuild your memory hysteresis curve. PassRecall never asks for or stores the password text.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = colors.textSecondary
                 )
             }
 
@@ -418,9 +420,10 @@ private fun MasteredReviewContent(
             // Stepper Widget (exact same component from AddEditCardDialog)
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = SlateContainer,
+                color = colors.slateContainer,
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -436,12 +439,12 @@ private fun MasteredReviewContent(
                             text = "$forgottenTotalChars chars",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = colors.emeraldPrimary
                         )
                         Text(
                             text = "Target to recall",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = colors.textSecondary
                         )
                     }
 
@@ -452,23 +455,23 @@ private fun MasteredReviewContent(
                         FilledIconButton(
                             onClick = { if (forgottenTotalChars > 4) forgottenTotalChars-- },
                             shape = RoundedCornerShape(8.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = SlateSurface),
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.slateSurface),
                             modifier = Modifier
                                 .size(36.dp)
                                 .testTag("decrement_chars_button")
                         ) {
-                            Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = TextPrimary)
+                            Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = colors.textPrimary)
                         }
 
                         FilledIconButton(
                             onClick = { if (forgottenTotalChars < 128) forgottenTotalChars++ },
                             shape = RoundedCornerShape(8.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = SlateSurface),
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.slateSurface),
                             modifier = Modifier
                                 .size(36.dp)
                                 .testTag("increment_chars_button")
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Increase", tint = TextPrimary)
+                            Icon(Icons.Default.Add, contentDescription = "Increase", tint = colors.textPrimary)
                         }
                     }
                 }
@@ -488,8 +491,8 @@ private fun MasteredReviewContent(
                         .testTag("confirm_restart_training_button"),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = CoralRegressed,
-                        contentColor = Color(0xFF0F141C)
+                        containerColor = colors.coralRegressed,
+                        contentColor = colors.onAccent
                     )
                 ) {
                     Text(
@@ -505,11 +508,12 @@ private fun MasteredReviewContent(
                         .fillMaxWidth()
                         .height(48.dp)
                         .testTag("cancel_forgot_button"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(colors.borderWidth, colors.borderOutline)
                 ) {
                     Text(
                         text = "Back",
-                        color = TextSecondary,
+                        color = colors.textSecondary,
                         fontSize = 14.sp
                     )
                 }
@@ -535,6 +539,7 @@ private fun StandardReviewContent(
     val previousRecalled = card.lastRecalledChars
     val delta = currentRecalled - previousRecalled
     val isNeutralZero = previousRecalled == 0 && currentRecalled == 0
+    val colors = PassRecallTheme.colors
 
     val previewEval = remember(currentRecalled, card) {
         MemoryEngine.evaluateRecall(
@@ -548,13 +553,13 @@ private fun StandardReviewContent(
 
     val statusColor by animateColorAsState(
         targetValue = if (isNeutralZero) {
-            TextSecondary
+            colors.textSecondary
         } else {
             when (previewEval.outcome) {
-                MemoryEngine.RecallOutcome.FULL_RECALL -> EmeraldPrimary
-                MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> CyanAccent
-                MemoryEngine.RecallOutcome.STABLE_PARTIAL -> EmeraldPrimary
-                MemoryEngine.RecallOutcome.REGRESSIVE -> CoralRegressed
+                MemoryEngine.RecallOutcome.FULL_RECALL -> colors.emeraldPrimary
+                MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> colors.cyanAccent
+                MemoryEngine.RecallOutcome.STABLE_PARTIAL -> colors.emeraldPrimary
+                MemoryEngine.RecallOutcome.REGRESSIVE -> colors.coralRegressed
             }
         },
         label = "statusColor"
@@ -577,7 +582,7 @@ private fun StandardReviewContent(
                 Text(
                     text = if (isEarlyReview) "EARLY REVIEW" else "REVIEW · DUE NOW",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isEarlyReview) CyanAccent else AmberDue,
+                    color = if (isEarlyReview) colors.cyanAccent else colors.amberDue,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 )
@@ -585,7 +590,7 @@ private fun StandardReviewContent(
                 Text(
                     text = card.label,
                     style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -593,7 +598,7 @@ private fun StandardReviewContent(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Close",
-                    tint = TextSecondary
+                    tint = colors.textSecondary
                 )
             }
         }
@@ -606,7 +611,8 @@ private fun StandardReviewContent(
         AnimatedVisibility(visible = card.hint.isNotBlank()) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = SlateContainer.copy(alpha = 0.5f),
+                color = if (colors.isHighContrast) colors.slateContainer else colors.slateContainer.copy(alpha = 0.5f),
+                border = if (colors.isHighContrast) BorderStroke(colors.borderWidth, colors.borderOutline) else null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -618,14 +624,14 @@ private fun StandardReviewContent(
                     Icon(
                         imageVector = Icons.Default.Lightbulb,
                         contentDescription = null,
-                        tint = CyanAccent,
+                        tint = colors.cyanAccent,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Hint: ${card.hint}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -635,9 +641,10 @@ private fun StandardReviewContent(
         if (card.consecutiveFullRecalls in 1..9) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = EmeraldPrimary.copy(alpha = 0.1f),
+                color = colors.tintSurface(colors.emeraldPrimary, standardAlpha = 0.1f),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = androidx.compose.ui.graphics.SolidColor(EmeraldPrimary.copy(alpha = 0.4f))
+                    brush = SolidColor(colors.accentBorder(colors.emeraldPrimary, standardAlpha = 0.4f)),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -650,14 +657,14 @@ private fun StandardReviewContent(
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = null,
-                        tint = EmeraldPrimary,
+                        tint = colors.emeraldPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Full Recall Streak: ${card.consecutiveFullRecalls}/10 · Purges stored length at 10",
                         style = MaterialTheme.typography.bodySmall,
-                        color = EmeraldPrimary,
+                        color = colors.emeraldPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -670,7 +677,7 @@ private fun StandardReviewContent(
         Text(
             text = "How many characters do you remember?",
             style = MaterialTheme.typography.titleMedium,
-            color = TextPrimary,
+            color = colors.textPrimary,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.testTag("recall_question_prompt")
         )
@@ -678,7 +685,7 @@ private fun StandardReviewContent(
         Text(
             text = "Try to remember this password, then drag the slider below.",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = colors.textSecondary
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -686,7 +693,15 @@ private fun StandardReviewContent(
         // Character Count Display & Slider
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = SlateContainer),
+            colors = CardDefaults.cardColors(containerColor = colors.slateContainer),
+            border = if (colors.isHighContrast) {
+                CardDefaults.outlinedCardBorder().copy(
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
+                )
+            } else {
+                null
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -704,7 +719,7 @@ private fun StandardReviewContent(
                 Text(
                     text = "of ${card.totalCharacters} characters recalled",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = colors.textSecondary
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -720,7 +735,9 @@ private fun StandardReviewContent(
                     colors = SliderDefaults.colors(
                         thumbColor = statusColor,
                         activeTrackColor = statusColor,
-                        inactiveTrackColor = SlateSurface
+                        inactiveTrackColor = if (colors.isHighContrast) colors.slateContainerHigh else colors.slateSurface,
+                        activeTickColor = colors.onAccent,
+                        inactiveTickColor = colors.borderOutline
                     )
                 )
 
@@ -728,14 +745,14 @@ private fun StandardReviewContent(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "0 chars", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text(text = "0 chars", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                     Text(
                         text = "Baseline: ${card.lastRecalledChars} chars",
                         style = MaterialTheme.typography.labelSmall,
-                        color = CyanAccent,
+                        color = colors.cyanAccent,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(text = "${card.totalCharacters} chars", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    Text(text = "${card.totalCharacters} chars", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                 }
             }
         }
@@ -745,11 +762,12 @@ private fun StandardReviewContent(
         // Live Hysteresis Feedback Box (neutral muted when starting at 0/0)
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = if (isNeutralZero) SlateContainer else statusColor.copy(alpha = 0.12f),
+            color = if (isNeutralZero) colors.slateContainer else colors.tintSurface(statusColor, standardAlpha = 0.12f),
             border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(
-                    if (isNeutralZero) BorderOutline else statusColor.copy(alpha = 0.5f)
-                )
+                brush = SolidColor(
+                    if (isNeutralZero) colors.borderOutline else colors.accentBorder(statusColor, standardAlpha = 0.5f)
+                ),
+                width = colors.borderWidth
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -760,13 +778,13 @@ private fun StandardReviewContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val icon = if (isNeutralZero) {
-                    Icons.Default.TrendingFlat
+                    Icons.AutoMirrored.Filled.TrendingFlat
                 } else {
                     when (previewEval.outcome) {
                         MemoryEngine.RecallOutcome.FULL_RECALL -> Icons.Default.CheckCircle
-                        MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> Icons.Default.TrendingUp
-                        MemoryEngine.RecallOutcome.STABLE_PARTIAL -> Icons.Default.TrendingFlat
-                        MemoryEngine.RecallOutcome.REGRESSIVE -> Icons.Default.TrendingDown
+                        MemoryEngine.RecallOutcome.IMPROVED_PARTIAL -> Icons.AutoMirrored.Filled.TrendingUp
+                        MemoryEngine.RecallOutcome.STABLE_PARTIAL -> Icons.AutoMirrored.Filled.TrendingFlat
+                        MemoryEngine.RecallOutcome.REGRESSIVE -> Icons.AutoMirrored.Filled.TrendingDown
                     }
                 }
                 Icon(
@@ -789,7 +807,7 @@ private fun StandardReviewContent(
                             }
                         },
                         fontWeight = FontWeight.Bold,
-                        color = if (isNeutralZero) TextPrimary else statusColor,
+                        color = if (isNeutralZero) colors.textPrimary else statusColor,
                         fontSize = 14.sp
                     )
                     Text(
@@ -799,7 +817,7 @@ private fun StandardReviewContent(
                             previewEval.explanation
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isNeutralZero) TextSecondary else TextPrimary
+                        color = if (isNeutralZero) colors.textSecondary else colors.textPrimary
                     )
                 }
             }
@@ -811,7 +829,7 @@ private fun StandardReviewContent(
         Text(
             text = "Quick Presets",
             style = MaterialTheme.typography.labelMedium,
-            color = TextSecondary
+            color = colors.textSecondary
         )
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -823,9 +841,19 @@ private fun StandardReviewContent(
                 selected = currentRecalled == card.totalCharacters,
                 onClick = { sliderValue = card.totalCharacters.toFloat() },
                 label = { Text("100% (${card.totalCharacters})") },
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = currentRecalled == card.totalCharacters,
+                    borderColor = colors.borderOutline,
+                    selectedBorderColor = colors.emeraldPrimary,
+                    borderWidth = colors.borderWidth,
+                    selectedBorderWidth = if (colors.isHighContrast) 2.dp else 1.dp
+                ),
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
-                    selectedLabelColor = EmeraldPrimary
+                    containerColor = colors.slateContainer,
+                    labelColor = colors.textPrimary,
+                    selectedContainerColor = colors.tintSurface(colors.emeraldPrimary, standardAlpha = 0.2f),
+                    selectedLabelColor = colors.emeraldPrimary
                 )
             )
 
@@ -834,9 +862,19 @@ private fun StandardReviewContent(
                     selected = currentRecalled == card.lastRecalledChars,
                     onClick = { sliderValue = card.lastRecalledChars.toFloat() },
                     label = { Text("Same (${card.lastRecalledChars})") },
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = currentRecalled == card.lastRecalledChars,
+                        borderColor = colors.borderOutline,
+                        selectedBorderColor = colors.cyanAccent,
+                        borderWidth = colors.borderWidth,
+                        selectedBorderWidth = if (colors.isHighContrast) 2.dp else 1.dp
+                    ),
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CyanAccent.copy(alpha = 0.2f),
-                        selectedLabelColor = CyanAccent
+                        containerColor = colors.slateContainer,
+                        labelColor = colors.textPrimary,
+                        selectedContainerColor = colors.tintSurface(colors.cyanAccent, standardAlpha = 0.2f),
+                        selectedLabelColor = colors.cyanAccent
                     )
                 )
             }
@@ -845,9 +883,19 @@ private fun StandardReviewContent(
                 selected = currentRecalled == 0,
                 onClick = { sliderValue = 0f },
                 label = { Text("Forgot (0)") },
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = currentRecalled == 0,
+                    borderColor = colors.borderOutline,
+                    selectedBorderColor = if (isNeutralZero) colors.borderOutline else colors.coralRegressed,
+                    borderWidth = colors.borderWidth,
+                    selectedBorderWidth = if (colors.isHighContrast) 2.dp else 1.dp
+                ),
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = if (isNeutralZero) SlateContainerHigh else CoralRegressed.copy(alpha = 0.2f),
-                    selectedLabelColor = if (isNeutralZero) TextPrimary else CoralRegressed
+                    containerColor = colors.slateContainer,
+                    labelColor = colors.textPrimary,
+                    selectedContainerColor = if (isNeutralZero) colors.slateContainerHigh else colors.tintSurface(colors.coralRegressed, standardAlpha = 0.2f),
+                    selectedLabelColor = if (isNeutralZero) colors.textPrimary else colors.coralRegressed
                 )
             )
         }
@@ -867,8 +915,8 @@ private fun StandardReviewContent(
                     .testTag("confirm_review_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isNeutralZero) SlateContainerHigh else statusColor,
-                    contentColor = if (isNeutralZero) TextPrimary else Color(0xFF0F141C)
+                    containerColor = if (isNeutralZero) colors.slateContainerHigh else statusColor,
+                    contentColor = if (isNeutralZero) colors.textPrimary else colors.onAccent
                 )
             ) {
                 Text(
@@ -884,18 +932,19 @@ private fun StandardReviewContent(
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag("unsure_snooze_button"),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(colors.borderWidth, colors.borderOutline)
             ) {
                 Icon(
                     imageVector = Icons.Default.Alarm,
                     contentDescription = null,
-                    tint = TextSecondary,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Unsure / Ask Later (Snooze 1h)",
-                    color = TextSecondary,
+                    color = colors.textSecondary,
                     fontSize = 14.sp
                 )
             }

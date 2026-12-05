@@ -52,15 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CoralRegressed
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 import kotlinx.coroutines.delay
 
 @Composable
@@ -102,6 +94,7 @@ fun SpotlightCard(
     }
 
     val currentIntervalStr = MemoryEngine.formatInterval(card.currentIntervalMinutes)
+    val colors = PassRecallTheme.colors
 
     Card(
         modifier = modifier
@@ -109,13 +102,13 @@ fun SpotlightCard(
             .testTag(testTag),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = SlateSurface
+            containerColor = colors.slateSurface
         ),
         border = CardDefaults.outlinedCardBorder().copy(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    if (isDue) AmberDue.copy(alpha = 0.8f) else EmeraldPrimary.copy(alpha = 0.5f),
-                    BorderOutline
+                    if (isDue) colors.accentBorder(colors.amberDue, 0.8f) else colors.accentBorder(colors.emeraldPrimary, 0.5f),
+                    colors.borderOutline
                 )
             ),
             width = 1.5.dp
@@ -134,14 +127,15 @@ fun SpotlightCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isDue) AmberDue.copy(alpha = 0.15f) else EmeraldPrimary.copy(alpha = 0.12f),
+                    color = if (isDue) colors.tintSurface(colors.amberDue, 0.15f) else colors.tintSurface(colors.emeraldPrimary, 0.12f),
                     border = CardDefaults.outlinedCardBorder().copy(
                         brush = Brush.horizontalGradient(
                             listOf(
-                                if (isDue) AmberDue.copy(alpha = 0.6f) else EmeraldPrimary.copy(alpha = 0.5f),
-                                Color.Transparent
+                                if (isDue) colors.accentBorder(colors.amberDue, 0.6f) else colors.accentBorder(colors.emeraldPrimary, 0.5f),
+                                if (colors.isHighContrast) colors.borderOutline else Color.Transparent
                             )
-                        )
+                        ),
+                        width = colors.borderWidth
                     )
                 ) {
                     Row(
@@ -152,12 +146,12 @@ fun SpotlightCard(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (isDue) AmberDue else EmeraldPrimary)
+                                .background(if (isDue) colors.amberDue else colors.emeraldPrimary)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = countdownText,
-                            color = if (isDue) AmberDue else EmeraldPrimary,
+                            color = if (isDue) colors.amberDue else colors.emeraldPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -172,7 +166,7 @@ fun SpotlightCard(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit target",
-                            tint = TextSecondary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -183,7 +177,7 @@ fun SpotlightCard(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Delete target",
-                            tint = CoralRegressed.copy(alpha = 0.8f),
+                            tint = if (colors.isHighContrast) colors.coralRegressed else colors.coralRegressed.copy(alpha = 0.8f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -201,13 +195,13 @@ fun SpotlightCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SlateContainer),
+                        .background(colors.slateContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Key,
                         contentDescription = null,
-                        tint = EmeraldPrimary,
+                        tint = colors.emeraldPrimary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -218,13 +212,13 @@ fun SpotlightCard(
                     Text(
                         text = card.label,
                         style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = if (card.isLengthDropped) "Mastered · Length Purged (Zero-Knowledge)" else "${card.totalCharacters} characters target",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (card.isLengthDropped) EmeraldPrimary else TextSecondary,
+                        color = if (card.isLengthDropped) colors.emeraldPrimary else colors.textSecondary,
                         fontWeight = if (card.isLengthDropped) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }
@@ -234,7 +228,7 @@ fun SpotlightCard(
             AnimatedVisibility(visible = card.hint.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = SlateContainer.copy(alpha = 0.7f),
+                    color = if (colors.isHighContrast) colors.slateContainer else colors.slateContainer.copy(alpha = 0.7f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
@@ -246,14 +240,14 @@ fun SpotlightCard(
                         Icon(
                             imageVector = Icons.Default.Lightbulb,
                             contentDescription = null,
-                            tint = CyanAccent,
+                            tint = colors.cyanAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = card.hint,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -271,12 +265,12 @@ fun SpotlightCard(
                         Text(
                             text = "Zero-Knowledge State",
                             style = MaterialTheme.typography.labelMedium,
-                            color = TextSecondary
+                            color = colors.textSecondary
                         )
                         Text(
                             text = "10/10 Full Recalls (Mastered)",
                             style = MaterialTheme.typography.labelMedium,
-                            color = EmeraldPrimary,
+                            color = colors.emeraldPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -287,8 +281,8 @@ fun SpotlightCard(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = EmeraldPrimary,
-                        trackColor = SlateContainer
+                        color = colors.emeraldPrimary,
+                        trackColor = colors.slateContainer
                     )
                 } else {
                     Row(
@@ -298,12 +292,12 @@ fun SpotlightCard(
                         Text(
                             text = "Last Recalled",
                             style = MaterialTheme.typography.labelMedium,
-                            color = TextSecondary
+                            color = colors.textSecondary
                         )
                         Text(
                             text = "${card.lastRecalledChars} of ${card.totalCharacters} chars (${(progress * 100).toInt()}%)",
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (progress >= 1f) EmeraldPrimary else CyanAccent,
+                            color = if (progress >= 1f) colors.emeraldPrimary else colors.cyanAccent,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -314,8 +308,8 @@ fun SpotlightCard(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = if (progress >= 1f) EmeraldPrimary else CyanAccent,
-                        trackColor = SlateContainer
+                        color = if (progress >= 1f) colors.emeraldPrimary else colors.cyanAccent,
+                        trackColor = colors.slateContainer
                     )
                 }
             }
@@ -327,7 +321,7 @@ fun SpotlightCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SlateContainer)
+                    .background(colors.slateContainer)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -336,21 +330,21 @@ fun SpotlightCard(
                     Icon(
                         imageVector = Icons.Default.Schedule,
                         contentDescription = null,
-                        tint = TextSecondary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Stage ${card.currentStageIndex}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
 
                 Text(
                     text = "$currentIntervalStr interval",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmeraldPrimary,
+                    color = colors.emeraldPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -366,8 +360,8 @@ fun SpotlightCard(
                     .testTag("review_action_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDue) AmberDue else EmeraldPrimary,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = if (isDue) colors.amberDue else colors.emeraldPrimary,
+                    contentColor = colors.onAccent
                 )
             ) {
                 Icon(

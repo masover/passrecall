@@ -67,15 +67,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CoralRegressed
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,6 +83,7 @@ fun AddEditCardDialog(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val colors = PassRecallTheme.colors
 
     var label by remember(cardToEdit) { mutableStateOf(cardToEdit?.label ?: "") }
     var totalChars by remember(cardToEdit) { mutableIntStateOf(cardToEdit?.totalCharacters ?: 16) }
@@ -115,7 +108,8 @@ fun AddEditCardDialog(
             onDismiss()
         },
         sheetState = sheetState,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
+        contentColor = colors.textPrimary,
         dragHandle = null,
         modifier = modifier.testTag("add_edit_card_sheet")
     ) {
@@ -136,7 +130,7 @@ fun AddEditCardDialog(
                 Text(
                     text = if (cardToEdit == null) "New Password Target" else "Target Details & Edit",
                     style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(
@@ -149,7 +143,7 @@ fun AddEditCardDialog(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = TextSecondary
+                        tint = colors.textSecondary
                     )
                 }
             }
@@ -163,11 +157,12 @@ fun AddEditCardDialog(
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isDue) AmberDue.copy(alpha = 0.12f) else SlateContainer,
+                    color = if (isDue) colors.tintSurface(colors.amberDue, 0.12f) else colors.slateContainer,
                     border = CardDefaults.outlinedCardBorder().copy(
                         brush = androidx.compose.ui.graphics.SolidColor(
-                            if (isDue) AmberDue.copy(alpha = 0.55f) else BorderOutline
-                        )
+                            if (isDue) colors.accentBorder(colors.amberDue, 0.55f) else colors.borderOutline
+                        ),
+                        width = colors.borderWidth
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -183,7 +178,7 @@ fun AddEditCardDialog(
                             Icon(
                                 imageVector = Icons.Default.Schedule,
                                 contentDescription = null,
-                                tint = if (isDue) AmberDue else CyanAccent,
+                                tint = if (isDue) colors.amberDue else colors.cyanAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
@@ -193,7 +188,7 @@ fun AddEditCardDialog(
                                     "Due in ${MemoryEngine.formatCountdown(remainingMillis, includeSeconds = true)} · Stage ${cardToEdit.currentStageIndex} ($intervalLabel)"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isDue) AmberDue else TextPrimary,
+                                color = if (isDue) colors.amberDue else colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -208,12 +203,12 @@ fun AddEditCardDialog(
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(
-                                    1.dp,
-                                    if (isDue) AmberDue.copy(alpha = 0.7f) else BorderOutline
+                                    colors.borderWidth,
+                                    if (isDue) colors.accentBorder(colors.amberDue, 0.7f) else colors.borderOutline
                                 ),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (isDue) AmberDue.copy(alpha = 0.14f) else SlateSurface,
-                                    contentColor = if (isDue) AmberDue else TextPrimary
+                                    containerColor = if (isDue) colors.tintSurface(colors.amberDue, 0.14f) else colors.slateSurface,
+                                    contentColor = if (isDue) colors.amberDue else colors.textPrimary
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -242,9 +237,10 @@ fun AddEditCardDialog(
             // Zero-Knowledge Banner
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = SlateContainer,
+                color = colors.slateContainer,
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
+                    brush = androidx.compose.ui.graphics.SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -255,14 +251,14 @@ fun AddEditCardDialog(
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = null,
-                        tint = EmeraldPrimary,
+                        tint = colors.emeraldPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "PassRecall never asks for or stores the password text. Only character count and mnemonic hints are kept.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -292,12 +288,15 @@ fun AddEditCardDialog(
                     .fillMaxWidth()
                     .testTag("label_input"),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmeraldPrimary,
-                    unfocusedBorderColor = BorderOutline,
-                    focusedLabelColor = EmeraldPrimary,
-                    unfocusedLabelColor = TextSecondary,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary
+                    focusedBorderColor = colors.emeraldPrimary,
+                    unfocusedBorderColor = colors.borderOutline,
+                    focusedLabelColor = colors.emeraldPrimary,
+                    unfocusedLabelColor = colors.textSecondary,
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary,
+                    cursorColor = colors.emeraldPrimary,
+                    focusedPlaceholderColor = colors.textSecondary,
+                    unfocusedPlaceholderColor = colors.textSecondary
                 )
             )
 
@@ -307,9 +306,10 @@ fun AddEditCardDialog(
             if (cardToEdit?.isLengthDropped == true) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = SlateContainer,
+                    color = colors.slateContainer,
                     border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
+                        brush = androidx.compose.ui.graphics.SolidColor(colors.borderOutline),
+                        width = colors.borderWidth
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -322,14 +322,14 @@ fun AddEditCardDialog(
                         Icon(
                             imageVector = Icons.Default.Security,
                             contentDescription = null,
-                            tint = EmeraldPrimary,
+                            tint = colors.emeraldPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Mastered · Stored length purged (you can still edit label or hint).",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -337,15 +337,16 @@ fun AddEditCardDialog(
                 Text(
                     text = "Total Characters Length",
                     style = MaterialTheme.typography.labelLarge,
-                    color = TextSecondary
+                    color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = SlateContainer,
+                    color = colors.slateContainer,
                     border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(BorderOutline)
+                        brush = androidx.compose.ui.graphics.SolidColor(colors.borderOutline),
+                        width = colors.borderWidth
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -361,12 +362,12 @@ fun AddEditCardDialog(
                                 text = "$totalChars chars",
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = EmeraldPrimary
+                                color = colors.emeraldPrimary
                             )
                             Text(
                                 text = "Target to recall",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = colors.textSecondary
                             )
                         }
 
@@ -377,19 +378,19 @@ fun AddEditCardDialog(
                             FilledIconButton(
                                 onClick = { if (totalChars > 4) totalChars-- },
                                 shape = RoundedCornerShape(8.dp),
-                                colors = IconButtonDefaults.filledIconButtonColors(containerColor = SlateSurface),
+                                colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.slateSurface),
                                 modifier = Modifier.size(36.dp).testTag("decrement_chars_button")
                             ) {
-                                Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = TextPrimary)
+                                Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = colors.textPrimary)
                             }
 
                             FilledIconButton(
                                 onClick = { if (totalChars < 128) totalChars++ },
                                 shape = RoundedCornerShape(8.dp),
-                                colors = IconButtonDefaults.filledIconButtonColors(containerColor = SlateSurface),
+                                colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.slateSurface),
                                 modifier = Modifier.size(36.dp).testTag("increment_chars_button")
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = "Increase", tint = TextPrimary)
+                                Icon(Icons.Default.Add, contentDescription = "Increase", tint = colors.textPrimary)
                             }
                         }
                     }
@@ -409,12 +410,15 @@ fun AddEditCardDialog(
                     .fillMaxWidth()
                     .testTag("hint_input"),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmeraldPrimary,
-                    unfocusedBorderColor = BorderOutline,
-                    focusedLabelColor = EmeraldPrimary,
-                    unfocusedLabelColor = TextSecondary,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary
+                    focusedBorderColor = colors.emeraldPrimary,
+                    unfocusedBorderColor = colors.borderOutline,
+                    focusedLabelColor = colors.emeraldPrimary,
+                    unfocusedLabelColor = colors.textSecondary,
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary,
+                    cursorColor = colors.emeraldPrimary,
+                    focusedPlaceholderColor = colors.textSecondary,
+                    unfocusedPlaceholderColor = colors.textSecondary
                 )
             )
 
@@ -444,8 +448,8 @@ fun AddEditCardDialog(
                     .testTag("save_card_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.emeraldPrimary,
+                    contentColor = colors.onAccent
                 )
             ) {
                 Text(
@@ -457,7 +461,7 @@ fun AddEditCardDialog(
 
             if (cardToEdit != null && onDelete != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = BorderOutline)
+                HorizontalDivider(color = colors.borderOutline)
                 Spacer(modifier = Modifier.height(12.dp))
                 TextButton(
                     onClick = {
@@ -465,7 +469,7 @@ fun AddEditCardDialog(
                         keyboardController?.hide()
                         onDelete(cardToEdit)
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = CoralRegressed),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.coralRegressed),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)

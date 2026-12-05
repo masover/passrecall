@@ -39,14 +39,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.PasswordCard
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 @Composable
 fun SecondaryCardsSection(
@@ -58,6 +51,7 @@ fun SecondaryCardsSection(
     title: String = "Upcoming Reviews (${cards.size})"
 ) {
     if (cards.isEmpty()) return
+    val colors = PassRecallTheme.colors
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -68,7 +62,7 @@ fun SecondaryCardsSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -127,14 +121,19 @@ private fun SecondaryCardItem(
 
     val intervalStr = MemoryEngine.formatInterval(card.currentIntervalMinutes)
 
+    val colors = PassRecallTheme.colors
+
     Card(
         onClick = onEditCard,
         modifier = modifier
             .fillMaxWidth()
             .testTag("secondary_card_${card.id}"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SlateSurface),
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(BorderOutline))
+        colors = CardDefaults.cardColors(containerColor = colors.slateSurface),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = SolidColor(colors.borderOutline),
+            width = colors.borderWidth
+        )
     ) {
         Row(
             modifier = Modifier
@@ -146,13 +145,13 @@ private fun SecondaryCardItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SlateContainer),
+                    .background(colors.slateContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Key,
                     contentDescription = null,
-                    tint = if (isDue) AmberDue else CyanAccent,
+                    tint = if (isDue) colors.amberDue else colors.cyanAccent,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -163,20 +162,20 @@ private fun SecondaryCardItem(
                 Text(
                     text = card.label,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (card.isLengthDropped) "Mastered (10/10)" else "${card.lastRecalledChars}/${card.totalCharacters} chars",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (card.isLengthDropped) EmeraldPrimary else TextSecondary,
+                        color = if (card.isLengthDropped) colors.emeraldPrimary else colors.textSecondary,
                         fontWeight = if (card.isLengthDropped) FontWeight.SemiBold else FontWeight.Normal
                     )
                     Text(
                         text = " · Due $dueStr",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isDue) AmberDue else EmeraldPrimary,
+                        color = if (isDue) colors.amberDue else colors.emeraldPrimary,
                         fontWeight = if (isDue) FontWeight.Bold else FontWeight.Normal
                     )
                 }
@@ -191,7 +190,11 @@ private fun SecondaryCardItem(
                 Icon(
                     imageVector = Icons.Outlined.PlayCircle,
                     contentDescription = if (isDue) "Review Now" else "Review Early",
-                    tint = if (isDue) AmberDue else TextSecondary.copy(alpha = 0.78f),
+                    tint = when {
+                        isDue -> colors.amberDue
+                        colors.isHighContrast -> colors.textSecondary
+                        else -> colors.textSecondary.copy(alpha = 0.78f)
+                    },
                     modifier = Modifier.size(22.dp)
                 )
             }

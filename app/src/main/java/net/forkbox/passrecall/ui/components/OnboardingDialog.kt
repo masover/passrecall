@@ -2,6 +2,7 @@ package net.forkbox.passrecall.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,9 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,43 +39,41 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.forkbox.passrecall.R
-import net.forkbox.passrecall.ui.theme.AmberDue
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CoralRegressed
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateContainer
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingDialog(
     onGetStarted: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHighContrast: Boolean = false,
+    onToggleHighContrast: (Boolean) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val colors = PassRecallTheme.colors
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SlateSurface,
+        containerColor = colors.slateSurface,
+        contentColor = colors.textPrimary,
         dragHandle = null,
         modifier = modifier.testTag("onboarding_dialog_sheet")
     ) {
@@ -104,12 +104,12 @@ fun OnboardingDialog(
                             text = "Welcome to PassRecall",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = colors.textPrimary
                         )
                         Text(
                             text = "Zero-Knowledge Memorization",
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldPrimary,
+                            color = colors.emeraldPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -122,19 +122,89 @@ fun OnboardingDialog(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = TextSecondary
+                        tint = colors.textSecondary
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // High-Contrast Accessibility Toggle at top of Welcome Screen (always high contrast so e-reader users can locate it)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = colors.contrastToggleContainer,
+                border = CardDefaults.outlinedCardBorder().copy(
+                    brush = SolidColor(colors.contrastToggleBorder),
+                    width = 1.5.dp
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(
+                        role = Role.Switch,
+                        onClick = { onToggleHighContrast(!isHighContrast) }
+                    )
+                    .testTag("onboarding_high_contrast_toggle")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Contrast,
+                            contentDescription = null,
+                            tint = colors.contrastToggleContent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "High-Contrast Mode",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.contrastToggleContent
+                            )
+                            Text(
+                                text = "Follows device light/dark mode",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.contrastToggleSubtext
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Switch(
+                        checked = isHighContrast,
+                        onCheckedChange = onToggleHighContrast,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colors.onAccent,
+                            checkedTrackColor = colors.emeraldPrimary,
+                            checkedBorderColor = colors.contrastToggleBorder,
+                            uncheckedThumbColor = colors.contrastToggleContent,
+                            uncheckedTrackColor = colors.contrastToggleContainer,
+                            uncheckedBorderColor = colors.contrastToggleBorder
+                        ),
+                        modifier = Modifier.testTag("onboarding_high_contrast_switch")
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Prominent Vibecoded Warning Card
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = AmberDue.copy(alpha = 0.12f),
+                color = colors.tintSurface(colors.amberDue, standardAlpha = 0.12f),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = SolidColor(AmberDue.copy(alpha = 0.6f))
+                    brush = SolidColor(colors.accentBorder(colors.amberDue, standardAlpha = 0.6f)),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth().testTag("vibecoded_warning_card")
             ) {
@@ -145,7 +215,7 @@ fun OnboardingDialog(
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = null,
-                        tint = AmberDue,
+                        tint = colors.amberDue,
                         modifier = Modifier
                             .size(24.dp)
                             .padding(top = 2.dp)
@@ -156,14 +226,14 @@ fun OnboardingDialog(
                             text = "This is vibecoded.\nNever enter your actual password.",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = AmberDue,
+                            color = colors.amberDue,
                             fontSize = 15.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "A simple tool to help you memorize, not thoroughly vetted cryptographic software. It never needs your actual password.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextPrimary,
+                            color = colors.textPrimary,
                             lineHeight = 18.sp
                         )
                     }
@@ -176,9 +246,10 @@ fun OnboardingDialog(
             // 1. What We Store
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = SlateContainer),
+                colors = CardDefaults.cardColors(containerColor = colors.slateContainer),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = SolidColor(BorderOutline)
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -187,7 +258,7 @@ fun OnboardingDialog(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = EmeraldPrimary,
+                            tint = colors.emeraldPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -195,7 +266,7 @@ fun OnboardingDialog(
                             text = "What we store",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = colors.emeraldPrimary
                         )
                     }
 
@@ -204,7 +275,7 @@ fun OnboardingDialog(
                     Text(
                         text = "• Account or purpose label\n• Character count (until memorized)\n• Optional hint\n• Reminder times",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         lineHeight = 22.sp
                     )
                 }
@@ -215,9 +286,10 @@ fun OnboardingDialog(
             // 2. What We Never Store
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = SlateContainer),
+                colors = CardDefaults.cardColors(containerColor = colors.slateContainer),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = SolidColor(BorderOutline)
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -226,7 +298,7 @@ fun OnboardingDialog(
                         Icon(
                             imageVector = Icons.Default.Block,
                             contentDescription = null,
-                            tint = CoralRegressed,
+                            tint = colors.coralRegressed,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -234,7 +306,7 @@ fun OnboardingDialog(
                             text = "What we never store or ask for",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = CoralRegressed
+                            color = colors.coralRegressed
                         )
                     }
 
@@ -243,7 +315,7 @@ fun OnboardingDialog(
                     Text(
                         text = "• Passwords, passphrases, or PINs\n• Hashes, plaintexts, or characters",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         lineHeight = 22.sp
                     )
                 }
@@ -259,14 +331,14 @@ fun OnboardingDialog(
                 Icon(
                     imageVector = Icons.Default.Notifications,
                     contentDescription = null,
-                    tint = CyanAccent,
+                    tint = colors.cyanAccent,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "You may be asked to allow notifications so you don't miss practice windows.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    color = colors.textSecondary,
                     lineHeight = 16.sp
                 )
             }
@@ -282,8 +354,8 @@ fun OnboardingDialog(
                     .testTag("get_started_button"),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EmeraldPrimary,
-                    contentColor = Color(0xFF0F141C)
+                    containerColor = colors.emeraldPrimary,
+                    contentColor = colors.onAccent
                 )
             ) {
                 Text(

@@ -38,6 +38,16 @@ class PasswordRepository(
         prefs.edit().putBoolean("has_completed_onboarding", completed).apply()
     }
 
+    fun isHighContrastEnabled(): Boolean {
+        val prefs = context.getSharedPreferences("passrecall_prefs", Context.MODE_PRIVATE)
+        return prefs.getBoolean("high_contrast_enabled", false)
+    }
+
+    fun setHighContrastEnabled(enabled: Boolean) {
+        val prefs = context.getSharedPreferences("passrecall_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("high_contrast_enabled", enabled).apply()
+    }
+
     suspend fun getCardById(id: Long): PasswordCard? = withContext(Dispatchers.IO) {
         dao.getCardById(id)
     }

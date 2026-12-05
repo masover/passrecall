@@ -33,13 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.forkbox.passrecall.model.MemoryEngine
 import net.forkbox.passrecall.model.ReviewLog
-import net.forkbox.passrecall.ui.theme.BorderOutline
-import net.forkbox.passrecall.ui.theme.CoralRegressed
-import net.forkbox.passrecall.ui.theme.CyanAccent
-import net.forkbox.passrecall.ui.theme.EmeraldPrimary
-import net.forkbox.passrecall.ui.theme.SlateSurface
-import net.forkbox.passrecall.ui.theme.TextPrimary
-import net.forkbox.passrecall.ui.theme.TextSecondary
+import net.forkbox.passrecall.ui.theme.PassRecallTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,6 +44,7 @@ fun StatsSection(
     modifier: Modifier = Modifier
 ) {
     val timeFormatter = remember { SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()) }
+    val colors = PassRecallTheme.colors
 
     Column(
         modifier = modifier
@@ -63,14 +58,14 @@ fun StatsSection(
             Icon(
                 imageVector = Icons.Default.History,
                 contentDescription = null,
-                tint = CyanAccent,
+                tint = colors.cyanAccent,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = if (recentLogs.isNotEmpty()) "Recall History (Past 7 Days · ${recentLogs.size})" else "Recall History (Past 7 Days)",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -80,9 +75,10 @@ fun StatsSection(
         if (recentLogs.isEmpty()) {
             Card(
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = SlateSurface),
+                colors = CardDefaults.cardColors(containerColor = colors.slateSurface),
                 border = CardDefaults.outlinedCardBorder().copy(
-                    brush = SolidColor(BorderOutline)
+                    brush = SolidColor(colors.borderOutline),
+                    width = colors.borderWidth
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -97,14 +93,14 @@ fun StatsSection(
                     Icon(
                         imageVector = Icons.Default.History,
                         contentDescription = null,
-                        tint = TextSecondary,
+                        tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "No reviews in the past 7 days. Completed recalls will appear here.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -113,9 +109,10 @@ fun StatsSection(
                 key(log.id) {
                     Card(
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = SlateSurface),
+                        colors = CardDefaults.cardColors(containerColor = colors.slateSurface),
                         border = CardDefaults.outlinedCardBorder().copy(
-                            brush = SolidColor(BorderOutline)
+                            brush = SolidColor(colors.borderOutline),
+                            width = colors.borderWidth
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -132,12 +129,12 @@ fun StatsSection(
                         val isMastered = log.totalChars == 0
                         val isMasteredPass = isMastered && log.outcomeName == MemoryEngine.RecallOutcome.FULL_RECALL.name
                         val outcomeColor = when {
-                            isMasteredPass -> EmeraldPrimary
-                            isMastered -> CoralRegressed
-                            log.recalledChars == log.totalChars -> EmeraldPrimary
-                            log.deltaChars > 0 -> CyanAccent
-                            log.deltaChars == 0 -> EmeraldPrimary
-                            else -> CoralRegressed
+                            isMasteredPass -> colors.emeraldPrimary
+                            isMastered -> colors.coralRegressed
+                            log.recalledChars == log.totalChars -> colors.emeraldPrimary
+                            log.deltaChars > 0 -> colors.cyanAccent
+                            log.deltaChars == 0 -> colors.emeraldPrimary
+                            else -> colors.coralRegressed
                         }
 
                         Row(
@@ -155,7 +152,7 @@ fun StatsSection(
                                 Text(
                                     text = log.cardLabel,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = TextPrimary,
+                                    color = colors.textPrimary,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 val formattedDate = remember(log.reviewedAt) {
@@ -164,7 +161,7 @@ fun StatsSection(
                                 Text(
                                     text = formattedDate,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary
+                                    color = colors.textSecondary
                                 )
                             }
                         }
@@ -187,7 +184,7 @@ fun StatsSection(
                                     if (log.deltaChars >= 0) "+${log.deltaChars} delta" else "${log.deltaChars} delta"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary
+                                color = colors.textSecondary
                             )
                         }
                     }
